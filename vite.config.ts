@@ -18,7 +18,9 @@ export default defineConfig({
   },
 
   plugins: [
-    VueRouter(),
+    VueRouter({
+      importMode: file => file.endsWith('/src/pages/index.vue') ? 'sync' : 'async',
+    }),
     Vue(),
     VueDevTools(),
     svgLoader(),
