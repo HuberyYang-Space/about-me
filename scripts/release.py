@@ -6,6 +6,8 @@ import os
 import re
 import tarfile
 import tempfile
+import time
+import urllib.request
 from pathlib import Path
 
 
@@ -48,47 +50,114 @@ def verify(site):
             raise ValueError(f"资源为空 {name}")
 
 
-def activate(root, tag, archive=None, checksum=None):
-    number = version(tag)
-    releases = root / "releases"
-    shared = root / "assets"
-    releases.mkdir(exist_ok=True)
-    shared.mkdir(exist_ok=True)
-    site = releases / tag
-    with (root / "release.lock").open("a") as lock, tempfile.TemporaryDirectory(dir=root) as tmp:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        stage = Path(tmp) / "site"
-        if archive is not None:
-            if hashlib.sha256(archive.read_bytes()).hexdigest() != checksum:
-                raise ValueError("发布包校验失败")
-            if any(version(p.name) > number for p in releases.iterdir()):
-                raise ValueError("拒绝过期的发布任务")
-            stage.mkdir()
-            unpack(archive, stage)
-            verify(stage)
-            if site.exists():
-                # 中断重试只能使用相同内容，禁止覆盖已有版本。
-                if inventory(stage) != inventory(site):
-                    raise ValueError("同一编号的发布内容不同")
-            else:
-                stage.rename(site)
-
-        verify(site)
-        # 共享目录只追加指纹文件，旧页面与回滚后的页面均可继续请求原资源。
-        for file in (site / "assets").iterdir():
-            dest = shared / file.name
-            if dest.exists():
-                if dest.read_bytes() != file.read_bytes():
-                    raise ValueError(f"资源指纹冲突 {file.name}")
-            else:
-                os.link(file, dest)
-        link = Path(tmp) / "current"
-        link.symlink_to(site.resolve())
-        os.replace(link, root / "current")
-
-
 def inventory(site):
     return {p.relative_to(site): p.read_bytes() for p in site.rglob("*") if p.is_file()}
+
+
+def check_public(site):
+    for name, expected in inventory(site).items():
+        if name.suffix == ".gz":
+            continue
+        path = "" if name == Path("index.html") else name.as_posix()
+        url = "https://vue3.huberyyang.site/" + path
+        request = urllib.request.Request(url, headers={"Cache-Control": "no-cache"})
+        for attempt in range(3):
+            try:
+                with urllib.request.urlopen(request, timeout=10) as response:
+                    if response.geturl() != url or response.read() != expected:
+                        raise OSError(f"公网资源不一致 {name}")
+                break
+            except OSError:
+                if attempt == 2:
+                    raise
+                time.sleep(1)
+
+
+def switch(root, work, slot):
+    link = work / "next"
+    link.symlink_to(slot.name)
+    os.replace(link, root / "current")
+
+
+def activate(root, tag, archive=None, checksum=None):
+    number = version(tag)
+    with (root / "release.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        # 非正常断电或强制终止可能使待验版本与上一版同时存在，先阻止后续覆盖。
+        if any(root.glob(".switch-*")):
+            raise ValueError("有未完成的切换，请核对在用版本和暂存目录")
+        with tempfile.TemporaryDirectory(prefix=".switch-", dir=root) as tmp:
+            publish(root, Path(tmp), tag, number, archive, checksum)
+
+
+def publish(root, work, tag, number, archive, checksum):
+    link = root / "current"
+    active = os.readlink(link) if link.is_symlink() else None
+    if active not in (None, "a", "b") or (link.exists() and active is None):
+        raise ValueError("current 指向异常")
+    slots = [root / "a", root / "b"]
+    target = slots[1] if active == "a" else slots[0]
+    tags = {}
+    for slot in slots:
+        if slot.is_symlink():
+            raise ValueError("版本目录不允许软链接")
+        if slot.exists():
+            tags[slot.name] = version((slot / "tag").read_text())
+            if not (slot / "site/index.html").is_file():
+                raise ValueError("版本目录不完整")
+    if (active and active not in tags) or (not active and tags):
+        raise ValueError("无法确定在用版本")
+
+    if archive is None:
+        if not active or tags.get(target.name) != number:
+            raise ValueError("回滚目标与上一版本不符")
+    else:
+        if hashlib.sha256(archive.read_bytes()).hexdigest() != checksum:
+            raise ValueError("发布包校验失败")
+        watermark = root / "latest"
+        latest = version(watermark.read_text()) if watermark.exists() else (0, 0)
+        if number < max([latest, *tags.values()]):
+            raise ValueError("拒绝过期的发布任务")
+        candidate = work / "candidate"
+        site = candidate / "site"
+        site.mkdir(parents=True)
+        unpack(archive, site)
+        verify(site)
+        files = inventory(site)
+        if active and files == inventory(link / "site"):
+            check_public(link / "site")
+            (work / "latest").write_text(tag)
+            os.replace(work / "latest", watermark)
+            print("公网内容一致，保留现有两个版本")
+            return
+        if number == latest or number in tags.values():
+            raise ValueError("同一编号的发布内容不同或已回滚")
+        (candidate / "tag").write_text(tag)
+
+    previous = work / "previous"
+    installed = False
+    try:
+        if archive is not None:
+            if target.exists():
+                target.rename(previous)
+            candidate.rename(target)
+            installed = True
+        switch(root, work, target)
+        check_public(target / "site")
+    except BaseException:
+        if link.is_symlink() and os.readlink(link) == target.name:
+            if active:
+                switch(root, work, root / active)
+            else:
+                link.unlink()
+        if installed:
+            target.rename(work / "failed")
+        if previous.exists():
+            previous.rename(target)
+        if active:
+            check_public(link / "site")
+        raise
+    print(f"公网验收通过，current -> {target.name} ({tag})")
 
 
 if __name__ == "__main__":
