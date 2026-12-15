@@ -1,62 +1,57 @@
 import './main.scss'
 
-interface Links {
-  id: string
-  url: string
+const avatar = document.querySelector<HTMLImageElement>('img.avatar')!
+function showInitials() {
+  const fallback = document.createElement('span')
+  fallback.textContent = 'HY'
+  fallback.setAttribute('aria-hidden', 'true')
+  avatar.replaceWith(fallback)
+}
+avatar.addEventListener('error', showInitials, { once: true })
+if (avatar.complete && !avatar.naturalWidth)
+  showInitials()
+
+const navigation = document.querySelector<HTMLElement>('.page-header')!
+const feedback = document.querySelector<HTMLElement>('.copy-feedback')!
+const message = feedback.querySelector('span')!
+let attempt = 0
+let timer: number | undefined
+
+function positionFeedback() {
+  const nav = navigation.getBoundingClientRect()
+  const left = feedback.getBoundingClientRect().left
+  feedback.style.setProperty('--nav-bottom', `${nav.right > left ? nav.bottom : 0}px`)
 }
 
-let timer: any
+const observer = new ResizeObserver(positionFeedback)
+observer.observe(navigation)
+observer.observe(feedback)
+window.addEventListener('resize', positionFeedback)
+window.addEventListener('scroll', positionFeedback, { passive: true })
 
-(() => {
-  // links
-  const linkMap: Links[] = [
-    {
-      id: 'link_one',
-      url: 'https://github.com/Hub-yang',
-    },
-    {
-      id: 'link_two',
-      url: 'https://twitter.com/mochenghualei',
-    },
-    {
-      id: 'link_three',
-      url: 'https://space.bilibili.com/278851804',
-    },
-    {
-      id: 'link_four',
-      url: 'https://www.youtube.com/@HuberyYang',
-    },
-  ]
+async function copy(value: string) {
+  const current = ++attempt
+  let failed = false
+  try {
+    await navigator.clipboard.writeText(value)
+  }
+  catch {
+    failed = true
+  }
+  // 先发起的权限请求可能更晚返回。
+  if (current !== attempt)
+    return
 
-  linkMap.forEach(({ id, url }) => {
-    const linkEl = document.getElementById(id) as HTMLElement
-    linkEl.onclick = () => window.open(url, '_blank')
-  })
+  window.clearTimeout(timer)
+  message.textContent = failed ? '复制失败，请手动选择' : '拷贝成功'
+  feedback.classList.toggle('is-error', failed)
+  positionFeedback()
+  feedback.classList.add('is-visible')
+  timer = window.setTimeout(() => feedback.classList.remove('is-visible'), 2000)
+}
 
-  // navigater
-  const nav_react = document.getElementById('link_react') as HTMLElement
-  nav_react.onclick = () => window.open('https://react.huberyyang.site/', '_self')
-  const nav_vue = document.getElementById('link_vue') as HTMLElement
-  nav_vue.onclick = () => window.open('https://vue3.huberyyang.site/', '_self')
-
-  // copy mail
-  const copy = document.querySelectorAll('.mail') as any
-  copy.forEach((node: any) => {
-    const text = node.textContent
-    node.onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(text)
-        const tootip = document.getElementById('tootip') as HTMLElement
-        tootip.style.top = '10px'
-        tootip.textContent = '拷贝成功'
-        clearTimeout(timer)
-        timer = setTimeout(() => {
-          tootip.style.top = '-50px'
-        }, 2000)
-      }
-      catch (err) {
-        throw new Error(`${err}`)
-      }
-    }
-  })
-})()
+for (const label of document.querySelectorAll<HTMLLabelElement>('.contact')) {
+  const button = label.querySelector('button')!
+  const value = label.querySelector('.mail')!.textContent!
+  button.addEventListener('click', () => copy(value))
+}

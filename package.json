@@ -19,7 +19,9 @@
     "commitlint": "commitlint --edit",
     "taze": "npx taze major -r",
     "license:mit": "npx license MIT",
-    "release": "npx bumpp"
+    "release": "npx bumpp",
+    "test": "node --test tests/homepage.mjs",
+    "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^7.2.0",
@@ -32,6 +34,7 @@
     "http-server": "^14.1.1",
     "husky": "^9.1.7",
     "lint-staged": "^16.2.7",
+    "playwright-core": "1.66.0",
     "sass": "^1.97.3",
     "typescript": "^5.9.3",
     "vite": "^7.3.1"
