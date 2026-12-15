@@ -1,64 +1,43 @@
-:root {
-  --react-color: #087ea4;
-  --vue-color: #42b883;
-  --html-color: #dd4b25;
-}
-
-.navigater_container {
-  position: absolute;
-  top: 10px;
-  left: 10px;
+.versions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  z-index: 1000;
   font-weight: 600;
-  font-size: 18px;
-
-  .item {
-    color: #fff;
-    margin-left: 12px;
-    transition: color ease 0.3s;
-    cursor: pointer;
-  }
-  .vue:hover {
-    transition: color ease 0.3s;
-    color: var(--vue-color);
-  }
-  .html:hover {
-    transition: color ease 0.3s;
-    color: var(--html-color);
-  }
-
-  .active {
-    margin-left: 8px;
-    padding: 4px 12px;
-    border-radius: 8px;
-    background: var(--react-color);
-    text-align: center;
-    color: black;
-    transition: all ease 0.3s;
-    position: relative;
-  }
-
-  .active .line {
-    position: absolute;
-    width: 0;
-    margin: 0 auto;
-    bottom: 6px;
-    left: 50%;
-    transform: translateX(-25px);
-    height: 2px;
-    background: var(--react-color);
-    transition: width ease 0.3s;
-  }
-
-  .active:hover {
-    transition: all ease 0.3s;
-    color: var(--react-color);
-    background: white;
-  }
-  .active:hover .line {
-    transition: width ease 0.3s;
-    width: 50px;
-  }
+}
+.versions [aria-current] {
+  margin-left: 8px;
+  padding: 4px 12px;
+  border-radius: 8px;
+  position: relative;
+  color: white;
+  background: #087ea4;
+  text-align: center;
+}
+.versions [aria-current]:hover {
+  color: #003451;
+  background: white;
+}
+.versions [aria-current] span {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  width: 50px;
+  height: 2px;
+  background: #087ea4;
+  transform: translateX(-50%) scaleX(0);
+}
+.versions [aria-current]:hover span {
+  transform: translateX(-50%) scaleX(1);
+}
+.versions a {
+  margin-left: 12px;
+}
+.versions a:hover {
+  text-decoration: underline;
+}
+.versions .html:hover {
+  color: #ff987f;
+}
+.versions .vue:hover {
+  color: #52da9c;
 }

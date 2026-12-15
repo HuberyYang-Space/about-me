@@ -1,5 +1,3 @@
-type AnyKey = Record<string, any>
-
 declare module '*.svg' {
   import type * as React from 'react'
 

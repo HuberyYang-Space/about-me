@@ -1,48 +1,15 @@
 import './Navigater.css'
 
-interface Links {
-  title: string
-  url: string
-  className: string
-}
-
 export default function Navigater() {
-  const links: Links[] = [
-    {
-      title: 'React',
-      url: '',
-      className: 'active',
-    },
-    {
-      title: 'to Vue',
-      url: 'https://vue3.huberyyang.site/',
-      className: 'vue item',
-    },
-    {
-      title: 'to Html',
-      url: 'https://html.huberyyang.site/',
-      className: 'html item',
-    },
-  ]
-
-  function onNavigate(url: string) {
-    if (!url)
-      return false
-    window.open(url, '_self')
-  }
   return (
-    <>
-      <div className="navigater_container">
-        <span>Build with</span>
-        {
-          links.map(({ title, url, className }) => (
-            <span key={title} className={className} onClick={() => onNavigate(url)}>
-              {title}
-              <span className="line" />
-            </span>
-          ))
-        }
-      </div>
-    </>
+    <nav className="versions" aria-label="主页版本">
+      <span>Build with</span>
+      <span aria-current="page">
+        React
+        <span />
+      </span>
+      <a className="vue" href="https://vue3.huberyyang.site/">to Vue</a>
+      <a className="html" href="https://html.huberyyang.site/">to Html</a>
+    </nav>
   )
 }

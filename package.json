@@ -25,7 +25,8 @@
     "commitlint": "commitlint --edit",
     "taze": "npx taze major -r",
     "license:mit": "npx license MIT",
-    "release": "bumpp"
+    "release": "bumpp",
+    "test": "node --test tests/homepage.mjs"
   },
   "dependencies": {
     "react": "^19.2.8",
@@ -48,6 +49,7 @@
     "globals": "^17.11.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.3.0",
+    "playwright-core": "1.66.0",
     "typescript": "~6.0.3",
     "vite": "^8.2.1",
     "vite-plugin-svgr": "^5.2.0"
