@@ -1,5 +1,5 @@
 <template>
-  <main h-100vh w-100vw>
+  <main>
     <router-view />
   </main>
 </template>

@@ -4,7 +4,7 @@ import Icon2 from '~/assets/icon2.svg'
 import Icon3 from '~/assets/icon3.svg'
 import Icon4 from '~/assets/icon4.svg'
 
-let timer: any
+const avatarFailed = shallowRef(false)
 const userInfo = {
   name: 'Hubery Yang',
   desc: '👋 Hi, 我是 "Hubery Yang"',
@@ -15,74 +15,62 @@ const userInfo = {
   phone: '17274892516',
 }
 
-const iconComponents: AnyKey = [
-  {
-    title: 'github',
-    comp: Icon1,
-  },
-  {
-    title: 'X',
-    comp: Icon2,
-  },
-  {
-    title: 'bilibili',
-    comp: Icon3,
-  },
-  {
-    title: 'youtube',
-    comp: Icon4,
-  },
+const contacts = [
+  { type: 'mail', label: '邮箱', icon: '📧' },
+  { type: 'phone', label: '电话', icon: '📱' },
+] as const
+
+const socialLinks = [
+  { title: 'github', icon: Icon1, size: 20, url: 'https://github.com/Hub-yang' },
+  { title: 'X', icon: Icon2, size: 14, url: 'https://twitter.com/mochenghualei' },
+  { title: 'bilibili', icon: Icon3, size: 16, url: 'https://space.bilibili.com/278851804' },
+  { title: 'youtube', icon: Icon4, size: 18, url: 'https://www.youtube.com/@HuberyYang' },
 ]
 
-function onNavigate(link: number) {
-  let url = ''
-  switch (link) {
-    case 0:
-      url = 'https://github.com/Hub-yang'
-      break
-    case 1:
-      url = 'https://twitter.com/mochenghualei'
-      break
-    case 2:
-      url = 'https://space.bilibili.com/278851804'
-      break
-    case 3:
-      url = 'https://www.youtube.com/@HuberyYang'
-      break
-  }
-  window.open(url, '_blank')
-}
+const copyMessage = shallowRef('')
+let copyAttempt = 0
+let feedbackTimer: ReturnType<typeof setTimeout> | undefined
 
-const tootipShow = ref(false)
+onUnmounted(() => {
+  copyAttempt++
+  clearTimeout(feedbackTimer)
+})
 
-async function onCopyClick(type: string) {
+async function onCopyClick(type: 'mail' | 'phone') {
+  const attempt = ++copyAttempt
+  clearTimeout(feedbackTimer)
+  copyMessage.value = ''
+
   try {
-    await navigator.clipboard.writeText((userInfo as AnyKey)[type])
-    tootipShow.value = true
-    clearTimeout(timer)
-    timer = setTimeout(() => tootipShow.value = false, 2000)
+    await navigator.clipboard.writeText(userInfo[type])
   }
-  // eslint-disable-next-line unused-imports/no-unused-vars
-  catch (_err) {
-    throw new Error('copy mail error')
+  catch {
+    if (attempt === copyAttempt)
+      copyMessage.value = '复制失败，请手动选择'
+    return
   }
+
+  // 权限弹窗可能让早一次操作更晚返回。
+  if (attempt !== copyAttempt)
+    return
+
+  copyMessage.value = type === 'mail' ? '邮箱已复制' : '电话已复制'
+  feedbackTimer = setTimeout(() => {
+    copyMessage.value = ''
+  }, 2000)
 }
 </script>
 
 <template>
-  <div class="tootip" :style="{ top: tootipShow ? '10px' : '-50px' }">
-    拷贝成功
-  </div>
-
   <Navigater />
 
   <div class="content">
     <div class="info_card">
       <div class="card">
         <div class="glass">
-          <div class="title">
+          <h1 class="title">
             {{ userInfo.name }}
-          </div>
+          </h1>
           <div id="intro">
             <div>{{ userInfo.desc }}</div>
             <div>{{ userInfo.post }}</div>
@@ -90,23 +78,33 @@ async function onCopyClick(type: string) {
             <div>{{ userInfo.script }}</div>
             <div class="connection">
               与我联系
+              <span class="copy-feedback" role="status">{{ copyMessage }}</span>
             </div>
-            <div>📧 [<span class="mail" @click="onCopyClick('mail')">{{ userInfo.mail }}</span>]</div>
-            <div>📱 [<span class="mail" @click="onCopyClick('phone')">{{ userInfo.phone }}</span>]</div>
+            <div v-for="{ type, label, icon } in contacts" :key="type">
+              <label class="contact">
+                <button type="button" :aria-label="`复制${label} ${userInfo[type]}`" @click="onCopyClick(type)">
+                  {{ icon }}
+                </button>
+                [<span class="mail">{{ userInfo[type] }}</span>]
+              </label>
+            </div>
           </div>
         </div>
 
         <div class="logo">
           <span v-for="key in 4" :key class="circle" :class="[`circle${key + 1}`]">
-            <img v-if="key === 4" class="avatar" src="/avatar.webp" alt="">
+            <template v-if="key === 4">
+              <span v-if="avatarFailed" aria-hidden="true">HY</span>
+              <img v-else class="avatar" src="../assets/avatar.webp" width="65" height="65" alt="" @error="avatarFailed = true">
+            </template>
           </span>
         </div>
 
         <div class="bottom">
           <div class="social-buttons-container">
-            <button v-for="({ title, comp }, idx) in iconComponents" :key="title" :title @click="onNavigate(Number(idx))">
-              <component :is="comp" />
-            </button>
+            <a v-for="{ title, icon, size, url } in socialLinks" :key="title" :title :aria-label="title" :href="url" target="_blank" rel="noopener noreferrer">
+              <component :is="icon" :width="size" :height="size" aria-hidden="true" />
+            </a>
           </div>
         </div>
       </div>
