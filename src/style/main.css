@@ -38,9 +38,13 @@ main a:focus-visible,
   outline-offset: 3px;
 }
 
+.page-header {
+  place-self: start;
+  max-width: 100%;
+}
+
 .versions {
   color: #09253a;
-  align-self: start;
   padding: 10px;
   font-size: clamp(1rem, 5vw, 1.125rem);
   row-gap: 6px;
@@ -89,14 +93,13 @@ main a:focus-visible,
   transition:
     transform ease-in-out 0.6s,
     text-shadow ease-in-out 0.6s;
-  text-shadow: 2px 2px 4px rgba(5, 71, 17, 0.18);
-  color: #104c42;
+  text-shadow: 2px 2px 4px rgba(5, 71, 17, 0.5);
+  color: #fff;
   font-family: 'Anton', 'Arial Narrow', Arial, sans-serif;
   font-size: clamp(1.75rem, 10vw, 3.125rem);
 }
 
 .info_card .card .glass #intro {
-  container-type: inline-size;
   padding: 0 30px;
   overflow-wrap: anywhere;
   color: #195a46;
@@ -111,10 +114,6 @@ main a:focus-visible,
 }
 
 .info_card .card .glass .connection {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  align-items: start;
-  gap: 10px;
   font-size: 0.875rem;
   margin: 12px 0 10px 0;
 }
@@ -155,12 +154,12 @@ main a:focus-visible,
   -webkit-backdrop-filter: blur(5px);
   backdrop-filter: blur(5px);
   background: rgba(0, 249, 203, 0.2);
-  transition: transform 0.5s ease-in-out;
+  transform: translateZ(calc(40px + var(--layer) * 20px));
 }
 
 .info_card .card .logo .circle2 {
+  --layer: 0;
   width: 150px;
-  transform: translate3d(0, 0, 40px);
   top: 10px;
   right: 10px;
   -webkit-backdrop-filter: blur(1px);
@@ -168,22 +167,22 @@ main a:focus-visible,
 }
 
 .info_card .card .logo .circle3 {
+  --layer: 1;
   width: 120px;
-  transform: translate3d(0, 0, 60px);
   top: 20px;
   right: 20px;
 }
 
 .info_card .card .logo .circle4 {
+  --layer: 2;
   width: 90px;
-  transform: translate3d(0, 0, 80px);
   top: 30px;
   right: 30px;
 }
 
 .info_card .card .logo .circle5 {
+  --layer: 3;
   width: 65px;
-  transform: translate3d(0, 0, 100px);
   top: 40px;
   right: 40px;
   display: grid;
@@ -216,6 +215,8 @@ main a:focus-visible,
 }
 
 .info_card .card .bottom .social-buttons-container a {
+  position: relative;
+  isolation: isolate;
   transition:
     transform 0.2s ease-in-out,
     box-shadow 0.2s ease-in-out;
@@ -231,20 +232,28 @@ main a:focus-visible,
   box-shadow: rgba(5, 71, 17, 0.5) 0px 7px 5px -5px;
 }
 
-.info_card .card .bottom .social-buttons-container a:hover {
-  background-color: #000;
+/* 同一层同时反转图标和底色，避免黑白分别渐变时在中途变成相同的灰色。 */
+.social-buttons-container a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #fff;
+  mix-blend-mode: difference;
+  clip-path: inset(0 100% 0 0);
+  pointer-events: none;
 }
 
-.info_card .card .bottom .social-buttons-container a:hover .svg {
-  fill: white;
+.social-buttons-container a:hover::after {
+  clip-path: inset(0);
 }
 
 .info_card .card .bottom .social-buttons-container a:active {
   background: rgb(255, 234, 0);
 }
 
-.info_card .card .bottom .social-buttons-container a:active .svg {
-  fill: black;
+.social-buttons-container a:active::after {
+  visibility: hidden;
 }
 
 @media (max-width: 480px) {
@@ -267,17 +276,37 @@ main a:focus-visible,
   }
 }
 
-@container (width < 14em) {
-  .info_card .card .glass .connection {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto minmax(3em, auto);
-    gap: 0;
-  }
+.copy-feedback {
+  position: fixed;
+  z-index: 1;
+  top: max(calc(env(safe-area-inset-top) + 10px), var(--nav-bottom, 0px));
+  inset-inline: 0;
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  margin-inline: auto;
+  overflow: hidden;
+  pointer-events: none;
 }
 
-.copy-feedback {
-  color: #104e38;
-  font-weight: 600;
+.copy-feedback span {
+  visibility: hidden;
+  display: block;
+  padding: 6px 10px;
+  border-radius: 6px;
+  color: #fff;
+  background-color: #1db954;
+  font-size: 0.875rem;
+  transform: translateY(-100%);
+}
+
+.copy-feedback.is-error span {
+  background-color: #b42318;
+}
+
+.copy-feedback.is-visible span {
+  visibility: visible;
+  transition-delay: 0s;
+  transform: translateY(0);
 }
 
 @media (hover: hover) and (pointer: fine) and (min-width: 600px) and (prefers-reduced-motion: no-preference) {
@@ -298,24 +327,15 @@ main a:focus-visible,
     text-shadow: -10px 30px 10px rgba(5, 71, 17, 0.5);
   }
 
-  .info_card:hover .card .logo .circle2 {
-    transition-delay: 0.4s;
-    transform: translate3d(0, 0, 60px);
+  /* 从底层到头像编号为 0～3，收回时从头像开始。 */
+  .info_card .card .logo .circle {
+    transition: transform 0.4s ease-in-out calc((3 - var(--layer)) * 0.1s);
   }
 
-  .info_card:hover .card .logo .circle3 {
-    transition-delay: 0.8s;
-    transform: translate3d(0, 0, 80px);
-  }
-
-  .info_card:hover .card .logo .circle4 {
-    transition-delay: 1.2s;
-    transform: translate3d(0, 0, 100px);
-  }
-
-  .info_card:hover .card .logo .circle5 {
-    transition-delay: 1.6s;
-    transform: translate3d(0, 0, 120px);
+  .info_card:hover .card .logo .circle {
+    transition-duration: 0.5s;
+    transition-delay: calc((var(--layer) + 1) * 0.4s);
+    transform: translateZ(calc(60px + var(--layer) * 20px));
   }
 
   .info_card:hover .social-buttons-container a:nth-child(1) {
@@ -346,15 +366,14 @@ main a:focus-visible,
     transition: transform 0.6s ease;
   }
 
-  .copy-feedback:not(:empty) {
-    animation: feedback-in 150ms ease-out;
+  .social-buttons-container a::after {
+    transition: clip-path 0.2s ease-in-out;
   }
-}
 
-@keyframes feedback-in {
-  from {
-    opacity: 0;
-    transform: translateY(3px);
+  .copy-feedback span {
+    transition:
+      transform 0.5s ease,
+      visibility 0s 0.5s;
   }
 }
 

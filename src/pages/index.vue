@@ -27,7 +27,12 @@ const socialLinks = [
   { title: 'youtube', icon: Icon4, size: 18, url: 'https://www.youtube.com/@HuberyYang' },
 ]
 
-const copyMessage = shallowRef('')
+const navigation = useTemplateRef<HTMLElement>('navigation')
+const feedback = useTemplateRef<HTMLElement>('feedback')
+const { right: navRight, bottom: navBottom } = useElementBounding(navigation)
+const { left: messageLeft } = useElementBounding(feedback)
+const copyFailed = shallowRef(false)
+const messageVisible = shallowRef(false)
 let copyAttempt = 0
 let feedbackTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -38,31 +43,41 @@ onUnmounted(() => {
 
 async function onCopyClick(type: 'mail' | 'phone') {
   const attempt = ++copyAttempt
-  clearTimeout(feedbackTimer)
-  copyMessage.value = ''
+  let failed = false
 
   try {
     await navigator.clipboard.writeText(userInfo[type])
   }
   catch {
-    if (attempt === copyAttempt)
-      copyMessage.value = '复制失败，请手动选择'
-    return
+    failed = true
   }
 
   // 权限弹窗可能让早一次操作更晚返回。
   if (attempt !== copyAttempt)
     return
 
-  copyMessage.value = type === 'mail' ? '邮箱已复制' : '电话已复制'
+  clearTimeout(feedbackTimer)
+  copyFailed.value = failed
+  messageVisible.value = true
   feedbackTimer = setTimeout(() => {
-    copyMessage.value = ''
+    messageVisible.value = false
   }, 2000)
 }
 </script>
 
 <template>
-  <Navigater />
+  <header ref="navigation" class="page-header">
+    <Navigater />
+  </header>
+  <div
+    ref="feedback"
+    role="status"
+    class="copy-feedback"
+    :class="{ 'is-visible': messageVisible, 'is-error': copyFailed }"
+    :style="{ '--nav-bottom': `${navRight > messageLeft ? navBottom : 0}px` }"
+  >
+    <span>{{ copyFailed ? '复制失败，请手动选择' : '拷贝成功' }}</span>
+  </div>
 
   <div class="content">
     <div class="info_card">
@@ -78,7 +93,6 @@ async function onCopyClick(type: 'mail' | 'phone') {
             <div>{{ userInfo.script }}</div>
             <div class="connection">
               与我联系
-              <span class="copy-feedback" role="status">{{ copyMessage }}</span>
             </div>
             <div v-for="{ type, label, icon } in contacts" :key="type">
               <label class="contact">

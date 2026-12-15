@@ -26,10 +26,14 @@ async function smoke(browser, url) {
   page.on('pageerror', error => errors.push(error.message))
   page.setDefaultTimeout(5000)
   await page.addInitScript(() => {
+    let denied = true
     Object.defineProperty(navigator, 'clipboard', {
       value: {
         async writeText() {
-          throw new DOMException('Denied', 'NotAllowedError')
+          if (denied) {
+            denied = false
+            throw new DOMException('Denied', 'NotAllowedError')
+          }
         },
       },
     })
@@ -61,11 +65,21 @@ async function smoke(browser, url) {
   }
 
   await page.getByRole('button', { name: /^复制邮箱/ }).press('Enter')
-  await page.getByRole('status').filter({ hasText: '复制失败，请手动选择' }).waitFor()
+  const status = page.getByRole('status')
+  await status.getByText('复制失败，请手动选择').waitFor()
+  await page.getByRole('button', { name: /^复制电话/ }).press('Space')
+  await status.getByText('拷贝成功').waitFor()
+  assert(await status.evaluate((el) => {
+    const rect = el.getBoundingClientRect()
+    const nav = document.querySelector('nav').getBoundingClientRect()
+    return rect.top >= nav.bottom && Math.abs(rect.left + rect.width / 2 - innerWidth / 2) < 1
+  }), '窄屏提示应在导航下方居中')
+  await status.getByText('拷贝成功').waitFor({ state: 'hidden' })
+  assert.equal(await status.count(), 1)
   assert.deepEqual(errors, [])
 }
 
-test('首页首访、键盘与复制失败', async (t) => {
+test('首页首访、键盘与复制反馈', async (t) => {
   const server = await preview({ configFile: false, preview: { host: '127.0.0.1', port: 0 } })
   t.after(() => server.close())
   const browser = await chromium.launch({ channel: 'chrome', chromiumSandbox: true })
