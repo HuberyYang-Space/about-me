@@ -1,5 +1,12 @@
 # 个人主页验收
 
+## 2026-12-15 · 字符背景组件验收
+
+- 对照 `2045dce`，统一 Ref 命名，惰性初始化计时起点，按配色、速度和平滑选项管理动画生命周期，清理缩放定时器。保留原字符集、颜色插值行为、刷新间隔与双暗角。
+- 在独立生产构建中执行 `pnpm lint`、`pnpm exec eslint --max-warnings=0 src/components/LetterGlitch.tsx`、`pnpm build`，均通过。未调整规则。运行 `pnpm test` 通过 9 项，`python3 -B -m unittest discover -s tests -p 'test_*.py'` 通过 11 项。
+- Chrome 隔离对照，1000×720（1 倍）和 390×844（模拟 2 倍）各 74 个采样点。固定时间与随机序列，逐次比对绘制记录和 Canvas 图像摘要，含窗口尺寸变化，结果一致。缩放后立即卸载，200ms 后待执行动画帧数在两个视口均由 1 降至 0。另核对正常随机运行时的连续画面，卡片进出及复制反馈期间背景持续绘制。
+- `node tests/performance.mjs` 通过。模拟 80ms 响应延迟及 10 Mbps 共享下行，首屏资源 97,547 B，5 次冷启动的姓名与头像绘制中位数均为 320ms。
+
 ## 2026-12-15 · React 本地验收
 
 [实施计划](implementation.md)以 Vue3 `f4e3e9d` 为前景参照。原始素材保留在 `artwork/`，只发布 `dist/`。生产变更及公网验收按对应提交的 Deploy 运行记录单独核对。
