@@ -79,10 +79,68 @@ async function smoke(browser, url) {
   assert.deepEqual(errors, [])
 }
 
-test('首页首访、键盘与复制反馈', async (t) => {
+async function checkLayers(browser, url) {
+  const page = await browser.newPage({ viewport: { width: 1000, height: 720 } })
+  await page.goto(url)
+  const card = page.locator('.info_card')
+  const readMotion = (root) => {
+    function motion(el) {
+      const transition = el.getAnimations().find(a => a.transitionProperty === 'transform')
+      if (!transition)
+        return null
+      const { delay, duration } = transition.effect.getComputedTiming()
+      return { delay: Math.round(delay), duration: Math.round(duration) }
+    }
+    return {
+      card: motion(root.querySelector('.card')),
+      title: motion(root.querySelector('h1')),
+      layers: [...root.querySelectorAll('.logo .circle')].map(motion),
+    }
+  }
+  const settle = () => card.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished)))
+  await card.hover()
+  const enter = await card.evaluate(readMotion)
+  assert.deepEqual(enter.layers, [400, 800, 1200, 1600].map(delay => ({ delay, duration: 500 })), '应从底部大圆环到头像依次展开')
+  await settle()
+  await page.mouse.move(0, 0)
+  const leave = await card.evaluate(readMotion)
+  assert.equal(leave.card?.delay, 0, '移出时卡片应立即回正')
+  assert.equal(leave.title?.delay, 0, '姓名应与卡片同步开始还原')
+  assert.deepEqual(leave.layers, enter.layers, '各层还原的顺序、延迟和时长应与进场完全相同')
+  await settle()
+}
+
+async function checkMessage(browser, url) {
+  const page = await browser.newPage()
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { async writeText() {} } })
+  })
+  await page.goto(url)
+  const message = page.locator('.copy-feedback span')
+  await message.evaluate((el) => {
+    window.edges = []
+    const observer = new IntersectionObserver(([entry]) => {
+      const { top, height } = entry.intersectionRect
+      if (height > 0)
+        window.edges.push(top)
+    }, { threshold: [0, 0.25, 0.5, 0.75, 1] })
+    observer.observe(el)
+  })
+  await page.locator('.contact button').first().press('Enter')
+  await message.waitFor({ state: 'visible' })
+  await message.waitFor({ state: 'hidden' })
+  const edges = await page.evaluate(() => window.edges)
+  assert.equal(edges[0], 0, '提示应从视口顶边滑入')
+  assert.equal(edges.at(-1), 0, '提示应从视口顶边滑出')
+}
+
+test('首页', async (t) => {
   const server = await preview({ configFile: false, preview: { host: '127.0.0.1', port: 0 } })
   t.after(() => server.close())
   const browser = await chromium.launch({ channel: 'chrome', chromiumSandbox: true })
   t.after(() => browser.close())
-  await smoke(browser, server.resolvedUrls.local[0])
+  const url = server.resolvedUrls.local[0]
+  await t.test('首访、键盘与复制反馈', () => smoke(browser, url))
+  await t.test('圆环和头像按相同时序进出', () => checkLayers(browser, url))
+  await t.test('复制提示经过视口顶边', () => checkMessage(browser, url))
 })

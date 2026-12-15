@@ -279,12 +279,12 @@ main a:focus-visible,
 .copy-feedback {
   position: fixed;
   z-index: 1;
-  top: max(calc(env(safe-area-inset-top) + 10px), var(--nav-bottom, 0px));
+  --feedback-top: max(calc(env(safe-area-inset-top) + 10px), var(--nav-bottom, 0px));
+  top: var(--feedback-top);
   inset-inline: 0;
   width: fit-content;
   max-width: calc(100% - 24px);
   margin-inline: auto;
-  overflow: hidden;
   pointer-events: none;
 }
 
@@ -296,7 +296,8 @@ main a:focus-visible,
   color: #fff;
   background-color: #1db954;
   font-size: 0.875rem;
-  transform: translateY(-100%);
+  /* 隐藏时连同停靠位置到视口顶边的距离一起移出。 */
+  transform: translateY(calc(-100% - var(--feedback-top)));
 }
 
 .copy-feedback.is-error span {
@@ -327,14 +328,12 @@ main a:focus-visible,
     text-shadow: -10px 30px 10px rgba(5, 71, 17, 0.5);
   }
 
-  /* 从底层到头像编号为 0～3，收回时从头像开始。 */
+  /* 进出场共用时序，从底部大圆环到头像依次过渡。 */
   .info_card .card .logo .circle {
-    transition: transform 0.4s ease-in-out calc((3 - var(--layer)) * 0.1s);
+    transition: transform 0.5s ease-in-out calc((var(--layer) + 1) * 0.4s);
   }
 
   .info_card:hover .card .logo .circle {
-    transition-duration: 0.5s;
-    transition-delay: calc((var(--layer) + 1) * 0.4s);
     transform: translateZ(calc(60px + var(--layer) * 20px));
   }
 
