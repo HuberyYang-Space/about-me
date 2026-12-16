@@ -94,13 +94,22 @@ async function checkSiteLinks(page, browser) {
     const sites = mobile.locator('.site-links a')
     await sites.last().waitFor()
     await mobile.evaluate(() => document.fonts.ready)
-    const boxes = await sites.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect()))
+    const boxes = await sites.evaluateAll((nodes) => {
+      // 不同字体会改变换行。仅滚动到按钮露出，不为下方气泡预留空间。
+      const bottom = nodes.at(-1).getBoundingClientRect().bottom
+      if (bottom > innerHeight)
+        window.scrollBy(0, Math.ceil(bottom - innerHeight))
+      return nodes.map(node => node.getBoundingClientRect())
+    })
     assert.equal(boxes.length, 7)
     assert(boxes.every((box, i) => box.top === boxes[0].top && (!i || box.left >= boxes[i - 1].right)))
     const bubble = mobile.locator('.site-links span:visible')
     // 直接点屏幕坐标，避免 Playwright 自动滚动掩盖气泡被底边截断。
     const last = boxes.at(-1)
-    await mobile.touchscreen.tap(last.x + last.width / 2, last.y + last.height / 2)
+    const x = last.x + last.width / 2
+    const y = last.y + last.height / 2
+    assert(await sites.last().evaluate((link, [x, y]) => link.contains(document.elementFromPoint(x, y)), [x, y]), `末项未命中 (${x}, ${y})`)
+    await mobile.touchscreen.tap(x, y)
     assert.equal(await bubble.textContent(), 'JS 判等')
     assert(await bubble.evaluate((node) => {
       const box = node.getBoundingClientRect()
