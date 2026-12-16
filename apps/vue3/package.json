@@ -1,15 +1,16 @@
 {
   "name": "@about-me/vue3",
   "type": "module",
-  "private": true,
   "version": "1.0.0",
+  "private": true,
   "scripts": {
     "dev": "vite --open",
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "node --test tests/homepage.mjs",
-    "lint": "eslint .",
-    "lint:fix": "eslint --fix"
+    "lint": "eslint . --max-warnings=0",
+    "lint:fix": "eslint --fix",
+    "typecheck": "vue-tsc --noEmit"
   },
   "dependencies": {
     "@vueuse/core": "catalog:vue",

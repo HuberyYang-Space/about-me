@@ -14,7 +14,12 @@ export function checkBudget() {
   const files = readdirSync('dist', { recursive: true }).filter(f => statSync(`dist/${f}`).isFile())
   const entries = files.filter(f => !f.endsWith('.gz') && !f.startsWith('licenses/')).map((file) => {
     const bytes = readFileSync(`dist/${file}`)
-    return { file, size: textFile.test(file) ? gzipSync(bytes).length : bytes.length }
+    return {
+      file,
+      size: textFile.test(file)
+        ? gzipSync(bytes).length
+        : bytes.length,
+    }
   })
   const budget = (pattern, limit) => {
     const size = entries.filter(({ file }) => pattern.test(file)).reduce((sum, item) => sum + item.size, 0)

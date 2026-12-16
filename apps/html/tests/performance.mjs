@@ -8,7 +8,14 @@ import { gzipSync } from 'node:zlib'
 import { chromium } from 'playwright-core'
 import { checkBudget } from './budget.mjs'
 
-const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.woff2': 'font/woff2', '.webp': 'image/webp', '.png': 'image/png' }
+const types = {
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.html': 'text/html',
+  '.woff2': 'font/woff2',
+  '.webp': 'image/webp',
+  '.png': 'image/png',
+}
 const assets = new Map()
 for (const name of readdirSync('dist', { recursive: true })) {
   if (!statSync(`dist/${name}`).isFile())
@@ -18,7 +25,13 @@ for (const name of readdirSync('dist', { recursive: true })) {
     continue
   const raw = readFileSync(`dist/${name}`)
   const gzip = mime.startsWith('text/')
-  assets.set(`/${name}`, { mime, gzip, bytes: gzip ? gzipSync(raw) : raw })
+  assets.set(`/${name}`, {
+    mime,
+    gzip,
+    bytes: gzip
+      ? gzipSync(raw)
+      : raw,
+  })
 }
 
 // 与基线使用同一模型：每次响应等待 80ms，所有响应共享下行带宽。
@@ -41,7 +54,9 @@ const clock = setInterval(() => {
   }
 }, 10).unref()
 const server = createServer((req, res) => {
-  const asset = assets.get(req.url === '/' ? '/index.html' : req.url)
+  const asset = assets.get(req.url === '/'
+    ? '/index.html'
+    : req.url)
   if (!asset) {
     res.writeHead(404).end()
     return
@@ -50,8 +65,12 @@ const server = createServer((req, res) => {
     res.writeHead(200, {
       'Content-Type': asset.mime,
       'Content-Length': asset.bytes.length,
-      'Cache-Control': asset.mime === 'text/html' ? 'no-cache' : 'public,max-age=31536000',
-      ...(asset.gzip ? { 'Content-Encoding': 'gzip' } : {}),
+      'Cache-Control': asset.mime === 'text/html'
+        ? 'no-cache'
+        : 'public,max-age=31536000',
+      ...(asset.gzip
+        ? { 'Content-Encoding': 'gzip' }
+        : {}),
     })
     queue.set(res, asset.bytes)
   }, 80)
@@ -67,7 +86,14 @@ async function measure(page, url) {
   return page.evaluate(() => {
     const avatar = performance.getEntriesByType('resource').filter(e => e.name.includes('avatar'))
     const { title, avatar: paint } = window.timings
-    return { fcp: performance.getEntriesByName('first-contentful-paint')[0].startTime, title, avatar: paint, gap: Math.abs(title - paint), requests: avatar.length, transfer: avatar[0].transferSize }
+    return {
+      fcp: performance.getEntriesByName('first-contentful-paint')[0].startTime,
+      title,
+      avatar: paint,
+      gap: Math.abs(title - paint),
+      requests: avatar.length,
+      transfer: avatar[0].transferSize,
+    }
   })
 }
 
@@ -79,7 +105,9 @@ async function main() {
     const url = `http://127.0.0.1:${server.address().port}/`
     const samples = []
     for (let i = 0; i < 5; i++) {
-      const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+      const page = await browser.newPage({
+        viewport: { width: 1440, height: 900 },
+      })
       await page.addInitScript(() => {
         window.timings = {}
         new PerformanceObserver(list => list.getEntries().forEach((e) => {
@@ -106,7 +134,10 @@ async function main() {
     }
     table(samples)
     const median = key => samples.map(row => row[key]).sort((a, b) => a - b)[2]
-    log('中位数', Object.fromEntries(['fcp', 'avatar', 'title', 'gap'].map(key => [key, median(key)])))
+    log('中位数', Object.fromEntries(['fcp', 'avatar', 'title', 'gap'].map(key => [
+      key,
+      median(key),
+    ])))
     if (mbps === 10) {
       assert(median('fcp') <= 300 && median('avatar') <= 300 && median('gap') <= 100, '冷启动超出预算')
     }

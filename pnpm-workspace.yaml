@@ -1,16 +1,25 @@
-packages:
-  - apps/*
-  - packages/*
-catalogMode: strict
 sharedWorkspaceLockfile: true
-shellEmulator: true
+catalogMode: strict
+
+minimumReleaseAgeExcludePrune: true
+minimumReleaseAgeExclude:
+  - vite@8.4.4
+
 trustPolicy: no-downgrade
 trustPolicyExclude:
   - semver@6.3.1
+
+shellEmulator: true
+
+packages:
+  - apps/*
+  - packages/*
+
 allowBuilds:
-  '@swc/core': false
   '@parcel/watcher': false
+  '@swc/core': false
   esbuild: false
+
 catalog:
   '@antfu/eslint-config': 10.0.0
   '@commitlint/cli': 21.3.0
@@ -27,14 +36,13 @@ catalog:
   typescript: 6.0.3
   vite: 8.4.4
   yaml: 2.9.0
+
 catalogs:
   html:
     adm-zip: 0.5.18
     http-server: 14.1.1
     sass: 1.102.0
   react:
-    react: 19.2.8
-    react-dom: 19.2.8
     '@eslint-react/eslint-plugin': 5.18.6
     '@types/react': 19.2.18
     '@types/react-dom': 19.2.4
@@ -42,23 +50,23 @@ catalogs:
     eslint-plugin-react-hooks: 7.1.1
     eslint-plugin-react-refresh: 0.5.4
     globals: 17.11.0
+    react: 19.2.8
+    react-dom: 19.2.8
     vite-plugin-svgr: 5.2.0
-  vue:
-    '@vueuse/core': 14.4.0
-    vite-svg-loader: 5.1.1
-    vue: 3.6.0-beta.5
-    vue-router: 5.2.0
-    '@iconify-json/carbon': 1.2.25
-    '@vitejs/plugin-vue': 6.0.8
-    unplugin-auto-import: 21.1.0
-    unplugin-vue-components: 32.1.0
-    vite-plugin-compression: 0.5.1
-    vite-plugin-vue-devtools: 8.2.1
-    vue-tsc: 3.3.10
   unocss:
     '@unocss/eslint-plugin': 66.8.0
     '@unocss/preset-wind3': 66.8.0
     '@unocss/reset': 66.8.0
     unocss: 66.8.0
-minimumReleaseAgeExclude:
-  - vite@8.4.4
+  vue:
+    '@iconify-json/carbon': 1.2.25
+    '@vitejs/plugin-vue': 6.0.8
+    '@vueuse/core': 14.4.0
+    unplugin-auto-import: 21.1.0
+    unplugin-vue-components: 32.1.0
+    vite-plugin-compression: 0.5.1
+    vite-plugin-vue-devtools: 8.2.1
+    vite-svg-loader: 5.1.1
+    vue: 3.6.0-beta.5
+    vue-router: 5.2.0
+    vue-tsc: 3.3.10

@@ -1,4 +1,5 @@
 {
+  "extends": "../../tooling/typescript/base.json",
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
     "target": "ES2020",
@@ -10,29 +11,17 @@
     ],
     "moduleDetection": "force",
     "useDefineForClassFields": true,
-    "module": "ESNext",
-    /* Bundler mode */
-    "moduleResolution": "bundler",
     "paths": {
       "~/*": [
         "./src/*"
       ]
     },
     "allowImportingTsExtensions": true,
-    /* Linting */
-    "strict": true,
-    "noFallthroughCasesInSwitch": true,
-    "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "noEmit": true,
     "isolatedModules": true,
-    "skipLibCheck": true,
     "noUncheckedSideEffectImports": true
   },
   "include": [
     "src"
-  ],
-  "exclude": [
-    "./src/components/LetterGlitch.tsx"
   ]
 }

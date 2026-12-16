@@ -20,7 +20,9 @@ let timer: number | undefined
 function positionFeedback() {
   const nav = navigation.getBoundingClientRect()
   const left = feedback.getBoundingClientRect().left
-  feedback.style.setProperty('--nav-bottom', `${nav.right > left ? nav.bottom : 0}px`)
+  feedback.style.setProperty('--nav-bottom', `${nav.right > left
+    ? nav.bottom
+    : 0}px`)
 }
 
 const observer = new ResizeObserver(positionFeedback)

@@ -10,7 +10,9 @@ function budget(pattern, limit, label, compress = false) {
   const matches = files.filter(file => pattern.test(file))
   const size = matches.reduce((sum, file) => {
     const data = readFileSync(`dist/${file}`)
-    return sum + (compress ? gzipSync(data).length : data.length)
+    return sum + (compress
+      ? gzipSync(data).length
+      : data.length)
   }, 0)
   assert(size > 0 && size <= limit, `${label} 实测 ${size} B，预算 ${limit} B`)
 }
@@ -21,7 +23,9 @@ budget(/\.(?:woff2?|ttf|otf)$/, 24000, '字体')
 budget(/\.css$/, 6000, 'CSS gzip', true)
 
 async function smoke(browser, url) {
-  const page = await browser.newPage({ viewport: { width: 320, height: 568 } })
+  const page = await browser.newPage({
+    viewport: { width: 320, height: 568 },
+  })
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   page.setDefaultTimeout(5000)
@@ -80,7 +84,9 @@ async function smoke(browser, url) {
 }
 
 async function checkLayers(browser, url) {
-  const page = await browser.newPage({ viewport: { width: 1000, height: 720 } })
+  const page = await browser.newPage({
+    viewport: { width: 1000, height: 720 },
+  })
   await page.goto(url)
   const card = page.locator('.info_card')
   const readMotion = (root) => {
@@ -89,12 +95,17 @@ async function checkLayers(browser, url) {
       if (!transition)
         return null
       const { delay, duration } = transition.effect.getComputedTiming()
-      return { delay: Math.round(delay), duration: Math.round(duration) }
+      return {
+        delay: Math.round(delay),
+        duration: Math.round(duration),
+      }
     }
     return {
       card: motion(root.querySelector('.card')),
       title: motion(root.querySelector('h1')),
-      layers: [...root.querySelectorAll('.logo .circle')].map(motion),
+      layers: [
+        ...root.querySelectorAll('.logo .circle'),
+      ].map(motion),
     }
   }
   const settle = () => card.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished)))
@@ -113,7 +124,11 @@ async function checkLayers(browser, url) {
 async function checkMessage(browser, url) {
   const page = await browser.newPage()
   await page.addInitScript(() => {
-    Object.defineProperty(navigator, 'clipboard', { value: { async writeText() {} } })
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        async writeText() {},
+      },
+    })
   })
   await page.goto(url)
   const message = page.locator('.copy-feedback span')
@@ -123,7 +138,9 @@ async function checkMessage(browser, url) {
       const { top, height } = entry.intersectionRect
       if (height > 0)
         window.edges.push(top)
-    }, { threshold: [0, 0.25, 0.5, 0.75, 1] })
+    }, {
+      threshold: [0, 0.25, 0.5, 0.75, 1],
+    })
     observer.observe(el)
   })
   await page.locator('.contact button').first().press('Enter')
@@ -135,7 +152,10 @@ async function checkMessage(browser, url) {
 }
 
 test('首页', async (t) => {
-  const server = await preview({ configFile: false, preview: { host: '127.0.0.1', port: 0 } })
+  const server = await preview({
+    configFile: false,
+    preview: { host: '127.0.0.1', port: 0 },
+  })
   t.after(() => server.close())
   const browser = await chromium.launch({ channel: 'chrome', chromiumSandbox: true })
   t.after(() => browser.close())

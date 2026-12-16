@@ -10,5 +10,8 @@ export default defineConfig({
       '~/': `${path.resolve(import.meta.dirname, 'src')}/`,
     },
   },
-  plugins: [react(), svgr()],
+  plugins: [
+    react(),
+    svgr(),
+  ],
 })

@@ -1,4 +1,5 @@
 {
+  "extends": "../../tooling/typescript/base.json",
   "compilerOptions": {
     "target": "ES2022",
     "lib": [
@@ -8,20 +9,13 @@
     ],
     "moduleDetection": "force",
     "useDefineForClassFields": true,
-    "module": "ESNext",
-    "moduleResolution": "bundler",
     "types": [
       "vite/client"
     ],
     "allowImportingTsExtensions": true,
-    "strict": true,
-    "noFallthroughCasesInSwitch": true,
-    "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "noEmit": true,
     "verbatimModuleSyntax": true,
     "erasableSyntaxOnly": true,
-    "skipLibCheck": true,
     "noUncheckedSideEffectImports": true
   },
   "include": [

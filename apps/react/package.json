@@ -1,15 +1,16 @@
 {
   "name": "@about-me/react",
   "type": "module",
-  "private": true,
   "version": "1.0.2",
+  "private": true,
   "scripts": {
     "dev": "vite --open",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "lint": "eslint",
+    "lint": "eslint . --max-warnings=0",
     "lint:fix": "eslint --fix",
-    "test": "node --test tests/homepage.mjs"
+    "test": "node --test tests/homepage.mjs",
+    "typecheck": "tsc -b"
   },
   "dependencies": {
     "react": "catalog:react",

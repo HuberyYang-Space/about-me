@@ -10,7 +10,14 @@ async function layout(browser, url) {
   const page = await browser.newPage({ deviceScaleFactor: 3, hasTouch: true, isMobile: true })
   await page.goto(url)
   await page.locator('.title').waitFor()
-  for (const [width, height, zoom = 1] of [[320, 568], [360, 740], [390, 844], [667, 375], [1440, 900], [320, 568, 2]]) {
+  for (const [width, height, zoom = 1] of [
+    [320, 568],
+    [360, 740],
+    [390, 844],
+    [667, 375],
+    [1440, 900],
+    [320, 568, 2],
+  ]) {
     await page.setViewportSize({ width, height })
     await page.evaluate(async (zoom) => {
       scrollTo(0, 0)
@@ -46,7 +53,9 @@ async function fallback(browser, url) {
 }
 
 async function checkLayers(browser, url) {
-  const page = await browser.newPage({ viewport: { width: 1000, height: 720 } })
+  const page = await browser.newPage({
+    viewport: { width: 1000, height: 720 },
+  })
   await page.goto(url)
   const card = page.locator('.info_card')
   const readMotion = (root) => {
@@ -55,7 +64,10 @@ async function checkLayers(browser, url) {
       if (!transition)
         return null
       const { delay, duration } = transition.effect.getComputedTiming()
-      return { delay: Math.round(delay), duration: Math.round(duration) }
+      return {
+        delay: Math.round(delay),
+        duration: Math.round(duration),
+      }
     }
     return {
       card: motion(root.querySelector('.card')),
@@ -90,7 +102,9 @@ async function navigation(browser, url) {
 }
 
 async function smoke(browser, url) {
-  const page = await browser.newPage({ viewport: { width: 320, height: 568 } })
+  const page = await browser.newPage({
+    viewport: { width: 320, height: 568 },
+  })
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   page.setDefaultTimeout(5000)
@@ -151,7 +165,11 @@ async function smoke(browser, url) {
 async function checkMessage(browser, url) {
   const page = await browser.newPage()
   await page.addInitScript(() => {
-    Object.defineProperty(navigator, 'clipboard', { value: { async writeText() {} } })
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        async writeText() {},
+      },
+    })
   })
   await page.goto(url)
   page.setDefaultTimeout(3500)
@@ -162,7 +180,9 @@ async function checkMessage(browser, url) {
       const { top, height } = entry.intersectionRect
       if (height > 0)
         window.edges.push(top)
-    }, { threshold: [0, 0.25, 0.5, 0.75, 1] })
+    }, {
+      threshold: [0, 0.25, 0.5, 0.75, 1],
+    })
     observer.observe(el)
   })
   await page.locator('.contact button').first().press('Enter')
@@ -186,12 +206,16 @@ async function retry(browser, url) {
   await status.getByText('复制失败，请手动选择').waitFor()
   await page.evaluate(() => {
     window.values = []
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText(value) {
-      window.values.push(value)
-      if (window.values.length === 1)
-        return new Promise((resolve, reject) => { window.deny = () => reject(new Error('Denied')) })
-      return Promise.resolve()
-    } } })
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText(value) {
+          window.values.push(value)
+          if (window.values.length === 1)
+            return new Promise((resolve, reject) => { window.deny = () => reject(new Error('Denied')) })
+          return Promise.resolve()
+        },
+      },
+    })
   })
   await control.first().press('Enter')
   await control.last().press('Enter')
@@ -208,7 +232,10 @@ async function retry(browser, url) {
 }
 
 test('首页', async (t) => {
-  const server = await preview({ configFile: false, preview: { host: '127.0.0.1', port: 0 } })
+  const server = await preview({
+    configFile: false,
+    preview: { host: '127.0.0.1', port: 0 },
+  })
   t.after(() => server.close())
   const browser = await chromium.launch({ channel: 'chrome', chromiumSandbox: true })
   t.after(() => browser.close())

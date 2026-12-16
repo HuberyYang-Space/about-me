@@ -1,3 +1,1 @@
-export default {
-  '*': 'eslint --fix',
-}
+export { default } from '../../lint-staged.config.mjs'

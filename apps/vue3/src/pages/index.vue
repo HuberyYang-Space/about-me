@@ -21,10 +21,30 @@ const contacts = [
 ] as const
 
 const socialLinks = [
-  { title: 'github', icon: Icon1, size: 20, url: 'https://github.com/Hub-yang' },
-  { title: 'X', icon: Icon2, size: 14, url: 'https://twitter.com/mochenghualei' },
-  { title: 'bilibili', icon: Icon3, size: 16, url: 'https://space.bilibili.com/278851804' },
-  { title: 'youtube', icon: Icon4, size: 18, url: 'https://www.youtube.com/@HuberyYang' },
+  {
+    title: 'github',
+    icon: Icon1,
+    size: 20,
+    url: 'https://github.com/Hub-yang',
+  },
+  {
+    title: 'X',
+    icon: Icon2,
+    size: 14,
+    url: 'https://twitter.com/mochenghualei',
+  },
+  {
+    title: 'bilibili',
+    icon: Icon3,
+    size: 16,
+    url: 'https://space.bilibili.com/278851804',
+  },
+  {
+    title: 'youtube',
+    icon: Icon4,
+    size: 18,
+    url: 'https://www.youtube.com/@HuberyYang',
+  },
 ]
 
 const navigation = useTemplateRef<HTMLElement>('navigation')

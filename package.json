@@ -1,13 +1,16 @@
 {
   "name": "about-me",
-  "private": true,
   "type": "module",
+  "private": true,
   "packageManager": "pnpm@11.22.0",
   "engines": {
     "node": ">=24.0.0"
   },
   "scripts": {
-    "deps:check": "node scripts/workspace/check.mjs"
+    "deps:check": "node scripts/workspace/check.mjs",
+    "prepare": "husky",
+    "commitlint": "commitlint --edit",
+    "cz": "git cz"
   },
   "devDependencies": {
     "@antfu/eslint-config": "catalog:",
@@ -24,5 +27,10 @@
     "playwright-core": "catalog:",
     "typescript": "catalog:",
     "yaml": "catalog:"
+  },
+  "config": {
+    "commitizen": {
+      "path": "node_modules/cz-git"
+    }
   }
 }

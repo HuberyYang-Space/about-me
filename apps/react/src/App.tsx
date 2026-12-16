@@ -10,10 +10,30 @@ import avatar from './assets/avatar.webp'
 import './App.css'
 
 const socialLinks = [
-  { title: 'github', Icon: Icon1, size: 20, url: 'https://github.com/Hub-yang' },
-  { title: 'X', Icon: Icon2, size: 14, url: 'https://twitter.com/mochenghualei' },
-  { title: 'bilibili', Icon: Icon3, size: 16, url: 'https://space.bilibili.com/278851804' },
-  { title: 'youtube', Icon: Icon4, size: 18, url: 'https://www.youtube.com/@HuberyYang' },
+  {
+    title: 'github',
+    Icon: Icon1,
+    size: 20,
+    url: 'https://github.com/Hub-yang',
+  },
+  {
+    title: 'X',
+    Icon: Icon2,
+    size: 14,
+    url: 'https://twitter.com/mochenghualei',
+  },
+  {
+    title: 'bilibili',
+    Icon: Icon3,
+    size: 16,
+    url: 'https://space.bilibili.com/278851804',
+  },
+  {
+    title: 'youtube',
+    Icon: Icon4,
+    size: 18,
+    url: 'https://www.youtube.com/@HuberyYang',
+  },
 ]
 
 const userInfo = {
@@ -44,7 +64,9 @@ function Profile() {
     const message = messageRef.current!
     function position() {
       const nav = header.getBoundingClientRect()
-      message.style.setProperty('--nav-bottom', `${nav.right > message.getBoundingClientRect().left ? nav.bottom : 0}px`)
+      message.style.setProperty('--nav-bottom', `${nav.right > message.getBoundingClientRect().left
+        ? nav.bottom
+        : 0}px`)
     }
     position()
     const observer = new ResizeObserver(position)
@@ -117,7 +139,9 @@ function Profile() {
               <span className="circle circle3" />
               <span className="circle circle4" />
               <span className="circle circle5">
-                {avatarFailed ? <span aria-hidden="true">HY</span> : <img className="avatar" src={avatar} width="65" height="65" alt="" onError={() => setAvatarFailed(true)} />}
+                {avatarFailed
+                  ? <span aria-hidden="true">HY</span>
+                  : <img className="avatar" src={avatar} width="65" height="65" alt="" onError={() => setAvatarFailed(true)} />}
               </span>
             </div>
 
