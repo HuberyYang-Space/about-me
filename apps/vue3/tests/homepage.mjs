@@ -49,8 +49,8 @@ async function smoke(browser, url) {
 
   await page.evaluate(() => document.fonts.ready)
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '窄屏横向溢出')
-  const controls = page.locator('nav a, .contact button, .social-buttons-container a')
-  assert.equal(await controls.count(), 8)
+  const controls = page.locator('nav a, .contact button, .bottom a')
+  assert.equal(await controls.count(), 15)
   for (const control of await controls.all()) {
     await page.keyboard.press('Tab')
     assert(await control.evaluate(el => el === document.activeElement), 'Tab 顺序异常')

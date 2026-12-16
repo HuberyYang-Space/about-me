@@ -1,5 +1,8 @@
+import { enableSiteLinks } from '@about-me/profile/site-links'
 import '@about-me/styles/index.css'
 import './main.scss'
+
+enableSiteLinks()
 
 const avatar = document.querySelector<HTMLImageElement>('img.avatar')!
 function showInitials() {

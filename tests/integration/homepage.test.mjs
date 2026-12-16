@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { test } from 'node:test'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
-import { socialLinks, userInfo, versions } from '../../packages/profile/src/index.ts'
+import { siteLinks, socialLinks, userInfo, versions } from '../../packages/profile/src/index.ts'
 
 test('三端资料、原生入口、资源和快速折返保持一致', async (t) => {
   const browser = await chromium.launch({ channel: 'chrome', chromiumSandbox: true })
@@ -33,6 +33,9 @@ test('三端资料、原生入口、资源和快速折返保持一致', async (t
       const urls = selector => page.locator(selector).evaluateAll(nodes => nodes.map(node => node.href).sort())
       assert.deepEqual(await urls('nav a'), Object.values(versions).filter(url => url !== current).sort())
       assert.deepEqual(await urls('.social-buttons-container a'), socialLinks.map(link => link.url).sort())
+      const sites = page.locator('.site-links a[target="_blank"][rel~="noopener"][rel~="noreferrer"]')
+      assert.deepEqual(await sites.evaluateAll(links => links.map(a => [a.ariaLabel, a.href])), siteLinks.map(({ title, url }) => [title, url]))
+      assert.equal(await sites.locator('svg[aria-hidden="true"]').count(), 7)
       assert.equal(await page.evaluate(() => performance.getEntriesByType('resource').filter(r => r.name.includes('avatar')).length), 1)
       const card = page.locator('.info_card')
       const layers = page.locator('.circle')
@@ -47,7 +50,76 @@ test('三端资料、原生入口、资源和快速折返保持一致', async (t
       await page.mouse.move(980, 10)
       await page.waitForTimeout(2250)
       assert.deepEqual(await transforms(), before)
+      await checkSiteLinks(page, browser)
       assert.deepEqual(errors, [])
     })
   }
 })
+
+async function checkSiteLinks(page, browser) {
+  const links = page.locator('.site-links a')
+  const tip = page.locator('.site-links span:visible')
+  assert.equal(await tip.count(), 0)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const forest = links.nth(1)
+  await forest.hover()
+  await tip.waitFor()
+  assert.equal(await tip.textContent(), '前端森林')
+  const icon = await forest.boundingBox()
+  const label = await tip.boundingBox()
+  await page.mouse.move(icon.x + icon.width / 2, icon.y + icon.height + 3)
+  assert.equal(await tip.count(), 1, '指针经过图标与气泡的间隙时应保持可见')
+  await page.mouse.move(label.x + label.width / 2, label.y + label.height / 2)
+  assert.equal(await tip.count(), 1)
+  await page.keyboard.press('Escape')
+  await tip.waitFor({ state: 'hidden' })
+  await page.mouse.move(10, 10)
+  await page.locator('.social-buttons-container a').last().focus()
+  await page.keyboard.press('Tab')
+  await tip.waitFor()
+  assert.equal(await tip.textContent(), '博客')
+  await page.keyboard.press('Shift+Tab')
+  await tip.waitFor({ state: 'hidden' })
+
+  const mobile = await browser.newPage({
+    hasTouch: true,
+    isMobile: true,
+    reducedMotion: 'reduce',
+    viewport: { width: 320, height: 568 },
+  })
+  try {
+    mobile.setDefaultTimeout(3000)
+    await mobile.context().route('https://**', route => route.fulfill({ body: 'ok' }))
+    await mobile.goto(page.url())
+    const sites = mobile.locator('.site-links a')
+    await sites.last().waitFor()
+    await mobile.evaluate(() => document.fonts.ready)
+    const boxes = await sites.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect()))
+    assert.equal(boxes.length, 7)
+    assert(boxes.every((box, i) => box.top === boxes[0].top && (!i || box.left >= boxes[i - 1].right)))
+    const bubble = mobile.locator('.site-links span:visible')
+    // 直接点屏幕坐标，避免 Playwright 自动滚动掩盖气泡被底边截断。
+    const last = boxes.at(-1)
+    await mobile.touchscreen.tap(last.x + last.width / 2, last.y + last.height / 2)
+    assert.equal(await bubble.textContent(), 'JS 判等')
+    assert(await bubble.evaluate((node) => {
+      const box = node.getBoundingClientRect()
+      return box.left >= 0 && box.right <= innerWidth - 6 && box.bottom <= innerHeight
+    }), '首次轻触气泡不应被裁切')
+    await sites.first().tap()
+    assert.equal(await bubble.textContent(), '博客')
+    await mobile.locator('h1').tap()
+    assert.equal(await bubble.count(), 0)
+    await sites.last().tap()
+    assert.equal(await bubble.textContent(), 'JS 判等')
+    assert.equal(mobile.context().pages().length, 1)
+    const [opened] = await Promise.all([
+      mobile.waitForEvent('popup'),
+      bubble.tap(),
+    ])
+    await opened.waitForURL(siteLinks.at(-1).url)
+  }
+  finally {
+    await mobile.context().close()
+  }
+}

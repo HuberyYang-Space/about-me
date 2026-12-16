@@ -21,8 +21,8 @@
 
 .info_card .card .glass {
   transform-style: preserve-3d;
-  min-height: 448px;
-  padding: 30px 0 72px;
+  min-height: 496px;
+  padding: 30px 0 120px;
   border-radius: 55px;
   border-top-right-radius: 100%;
   background: linear-gradient(0deg, rgba(255, 255, 255, 0.349) 0%, rgba(255, 255, 255, 0.815) 100%);
@@ -147,18 +147,19 @@
   left: 20px;
   right: 20px;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
   transform: translate3d(0, 0, 26px);
 }
 
-.info_card .card .bottom .social-buttons-container {
+.info_card .card .bottom > div {
   display: flex;
   gap: 10px;
   transform-style: preserve-3d;
 }
 
-.info_card .card .bottom .social-buttons-container a {
+.info_card .card .bottom a {
   position: relative;
   isolation: isolate;
   transition:
@@ -177,7 +178,7 @@
 }
 
 /* 同一层同时反转图标和底色，避免黑白分别渐变时在中途变成相同的灰色。 */
-.social-buttons-container a::after {
+.bottom a::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -188,16 +189,82 @@
   pointer-events: none;
 }
 
-.social-buttons-container a:hover::after {
+.social-buttons-container a:hover::after,
+.site-links a.is-open::after {
   clip-path: inset(0);
 }
 
-.info_card .card .bottom .social-buttons-container a:active {
+.info_card .card .bottom a:active {
   background: rgb(255, 234, 0);
 }
 
-.social-buttons-container a:active::after {
+.bottom a:active::after {
   visibility: hidden;
+}
+
+.site-links a {
+  scroll-margin-bottom: 46px;
+}
+
+/* 鼠标移向气泡时保持命中，不改变两排按钮的间距。 */
+.site-links a:hover::before {
+  content: '';
+  position: absolute;
+  inset: 80% 0 -12px;
+}
+
+.site-links span {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  translate: -50% -4px;
+  visibility: hidden;
+  opacity: 0;
+  white-space: nowrap;
+  border-radius: 10px;
+  padding: 7px 11px;
+  background: #102c27;
+  color: white;
+  font:
+    550 13px/17px system-ui,
+    sans-serif;
+  box-shadow: 0 6px 14px #0d382e33;
+}
+
+.site-links span::before {
+  content: '';
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  top: -4px;
+  left: 50%;
+  translate: -50%;
+  rotate: 45deg;
+  border-radius: 2px;
+  background: inherit;
+}
+
+.site-links span::after {
+  content: '↗';
+  margin-left: 6px;
+}
+
+.site-links a.is-open span {
+  visibility: visible;
+  opacity: 1;
+  translate: -50% 0;
+}
+
+@media (scripting: none) {
+  .site-links a:is(:hover, :focus-visible) span {
+    visibility: visible;
+    opacity: 1;
+    translate: -50% 0;
+  }
+
+  .site-links a:is(:hover, :focus-visible)::after {
+    clip-path: inset(0);
+  }
 }
 
 @media (max-width: 480px) {
@@ -216,6 +283,24 @@
   }
 
   .info_card .card .bottom {
-    left: 10px;
+    inset: auto 10px 23px;
+  }
+}
+
+@media (max-width: 350px) {
+  .site-links a:last-child span {
+    margin-left: -10px;
+  }
+
+  .site-links a:last-child span::before {
+    margin-left: 10px;
+  }
+
+  .info_card .card .bottom {
+    padding-inline: 6px;
+  }
+
+  .info_card .card .bottom > div {
+    gap: clamp(0px, (100vw - 274px) / 6, 10px);
   }
 }

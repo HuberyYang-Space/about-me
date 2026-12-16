@@ -93,8 +93,11 @@ async function navigation(browser, url) {
   await page.goto(url)
   await page.locator('h1').waitFor({ timeout: 2500 })
   await page.locator('.avatar').evaluate(img => img.decode())
-  assert.equal(await page.locator('nav a,.social-buttons-container a').count(), 6)
+  assert.equal(await page.locator('nav a[href], .bottom a[href]').count(), 13)
   assert.equal(await page.locator('.social-buttons-container a[target="_blank"][rel~="noopener"][aria-label]').count(), 4)
+  const blog = page.getByRole('link', { name: '博客' })
+  await blog.hover()
+  assert(await blog.getByText('博客').isVisible())
   assert.equal(await page.locator('[aria-current="page"]').textContent(), 'Html')
   await page.locator('.info_card').hover()
   assert.equal(await page.locator('.card').evaluate(el => getComputedStyle(el).transform), 'none')
@@ -133,8 +136,8 @@ async function smoke(browser, url) {
 
   await page.evaluate(() => document.fonts.ready)
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '窄屏横向溢出')
-  const controls = page.locator('nav a, .contact button, .social-buttons-container a')
-  assert.equal(await controls.count(), 8)
+  const controls = page.locator('nav a, .contact button, .bottom a')
+  assert.equal(await controls.count(), 15)
   for (const control of await controls.all()) {
     await page.keyboard.press('Tab')
     assert(await control.evaluate(el => el === document.activeElement), 'Tab 顺序异常')

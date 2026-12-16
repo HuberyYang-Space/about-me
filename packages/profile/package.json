@@ -2,5 +2,8 @@
   "name": "@about-me/profile",
   "type": "module",
   "private": true,
-  "exports": "./src/index.ts"
+  "exports": {
+    ".": "./src/index.ts",
+    "./site-links": "./src/site-links.ts"
+  }
 }

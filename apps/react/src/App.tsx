@@ -1,15 +1,32 @@
+import AiWeeklyIcon from '@about-me/assets/ai-weekly.svg?react'
 import avatar from '@about-me/assets/avatar.webp'
+import BlogIcon from '@about-me/assets/blog.svg?react'
+import BookshelfIcon from '@about-me/assets/bookshelf.svg?react'
+import EqualsIcon from '@about-me/assets/equals.svg?react'
+import FitnessIcon from '@about-me/assets/fitness.svg?react'
+import FlexIcon from '@about-me/assets/flex.svg?react'
+import ForestIcon from '@about-me/assets/forest.svg?react'
 import Icon1 from '@about-me/assets/icon1.svg?react'
 import Icon2 from '@about-me/assets/icon2.svg?react'
 import Icon3 from '@about-me/assets/icon3.svg?react'
 import Icon4 from '@about-me/assets/icon4.svg?react'
-import { contacts, socialLinks as links, userInfo } from '@about-me/profile'
+import { contacts, socialLinks as links, siteLinks, userInfo } from '@about-me/profile'
+import { enableSiteLinks } from '@about-me/profile/site-links'
 import { useLayoutEffect, useRef, useState } from 'react'
 import Footer from '~/components/Footer'
 import LetterGlitch from '~/components/LetterGlitch'
 import Navigater from '~/components/Navigater/Navigater'
 import './App.css'
 
+const siteIcons = {
+  'blog': BlogIcon,
+  'forest': ForestIcon,
+  'ai-weekly': AiWeeklyIcon,
+  'bookshelf': BookshelfIcon,
+  'flex': FlexIcon,
+  'fitness': FitnessIcon,
+  'equals': EqualsIcon,
+}
 const icons = {
   1: Icon1,
   2: Icon2,
@@ -24,6 +41,8 @@ function Profile() {
   const copyRef = useRef<{ attempt: number, timer?: number }>({ attempt: 0 })
   const headerRef = useRef<HTMLElement>(null)
   const messageRef = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(enableSiteLinks, [])
 
   useLayoutEffect(() => {
     const pending = copyRef.current
@@ -119,6 +138,17 @@ function Profile() {
                     <Icon width={size} height={size} aria-hidden="true" />
                   </a>
                 ))}
+              </div>
+              <div className="site-links">
+                {siteLinks.map(({ title, icon, url }) => {
+                  const Icon = siteIcons[icon]
+                  return (
+                    <a key={title} aria-label={title} href={url} target="_blank" rel="noopener noreferrer">
+                      <Icon width={18} height={18} aria-hidden="true" />
+                      <span aria-hidden="true">{title}</span>
+                    </a>
+                  )
+                })}
               </div>
             </div>
           </div>

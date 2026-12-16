@@ -40,6 +40,16 @@ export const socialLinks = [
   },
 ] as const
 
+export const siteLinks = [
+  { title: '博客', icon: 'blog', url: 'https://blog.huberyyang.site/' },
+  { title: '前端森林', icon: 'forest', url: 'https://forest.huberyyang.site/' },
+  { title: 'AI 周刊', icon: 'ai-weekly', url: 'https://ai.huberyyang.site/' },
+  { title: '书架', icon: 'bookshelf', url: 'https://books.huberyyang.site/' },
+  { title: 'Flex 演示', icon: 'flex', url: 'https://huberyyang-space.github.io/todo-flex/' },
+  { title: '健身管理', icon: 'fitness', url: 'https://fitness.huberyyang.site/' },
+  { title: 'JS 判等', icon: 'equals', url: 'https://jsequals.huberyyang.site/' },
+] as const
+
 export const versions = {
   html: 'https://html.huberyyang.site/',
   react: 'https://react.huberyyang.site/',
