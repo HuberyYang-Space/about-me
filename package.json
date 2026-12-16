@@ -1,0 +1,28 @@
+{
+  "name": "about-me",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.22.0",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "deps:check": "node scripts/workspace/check.mjs"
+  },
+  "devDependencies": {
+    "@antfu/eslint-config": "catalog:",
+    "@commitlint/cli": "catalog:",
+    "@commitlint/config-conventional": "catalog:",
+    "@huberyyang/todo-scripts": "catalog:",
+    "@types/node": "catalog:",
+    "commitizen": "catalog:",
+    "cz-git": "catalog:",
+    "eslint": "catalog:",
+    "eslint-plugin-format": "catalog:",
+    "husky": "catalog:",
+    "lint-staged": "catalog:",
+    "playwright-core": "catalog:",
+    "typescript": "catalog:",
+    "yaml": "catalog:"
+  }
+}

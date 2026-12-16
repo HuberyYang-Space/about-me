@@ -1,7 +1,0 @@
-shellEmulator: true
-
-trustPolicy: no-downgrade
-
-allowBuilds:
-  '@parcel/watcher': false
-  esbuild: false
