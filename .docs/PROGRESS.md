@@ -6,8 +6,8 @@ HTML、React、Vue3 共用一个 pnpm 工作区，分别构建和部署。[根�
 
 ## 最近验收
 
-- 2026-12-16 本地完成三端七站入口，七个公开地址均返回 HTTP 200。根目录 `pnpm run verify` 通过，ESLint 零警告，类型检查、构建、36 项 Node 和 26 项 Python 测试通过。默认模拟网络下 HTML、React、Vue3 的头像绘制中位数分别为 240、312、288ms。
-- Chrome 生产构建验证了两排左对齐、气泡切换和鼠标慢移、键盘与减少动画、HTML 无脚本访问。连续录制并回放三端进退、快速折返和复制提示，检查 React 背景。320×568、390×710、667×375 模拟触控下逐项核对七站，未使用手机真机。未发布。
+- 2026-12-17 三端七站入口 `f9e48f6` 已上线。`cf7cf65` 修正不同字体换行后测试坐标可能超出视口的问题，保留气泡防裁切断言。根目录 `pnpm run verify`、[dev CI #9](https://github.com/HuberyYang-Space/about-me/actions/runs/49821566585) 和 [main 全量发布 #50](https://github.com/HuberyYang-Space/about-me/actions/runs/49822080191) 通过。生产切换日志确认 HTML、React、Vue3 分别启用 b、a、b。21 个公网文件与构建逐字节一致，另两份 gzip 解压后相同。
+- Chrome 线上首轮并发检查中 HTML、React 各一次导航超时，保持原阈值串行及并发复测均通过 26 项。七个外链实测均返回 HTTP 200。每站三次独立首访均仅请求一次头像，热缓存复测传输 0 B。已回放三端悬停、折返、头像分层、复制提示及 React 背景录像。320×568、390×710、667×375 模拟触控 63 项通过，未使用手机真机。
 - 2026-12-16 本地文档整理。三个应用目录分别启动只读新会话，均未调用工具，自动加载的 13 条项目规则与根文件一致。核对 25 条根命令、文档链接和三份归档的 Git 目录树，均通过。
 - `pnpm install --frozen-lockfile` 和 `pnpm run verify` 通过，ESLint 零警告，类型检查、三端构建、35 项 Node 和 26 项 Python 测试通过。按默认模拟网络测得 HTML、React、Vue3 的头像绘制中位数分别为 244、312、276ms。
 - 2026-12-16 提交 `ef34033` 通过 [dev CI #6](https://github.com/HuberyYang-Space/about-me/actions/runs/49722982135) 和 [main 全量发布 #49](https://github.com/HuberyYang-Space/about-me/actions/runs/49723236203)。移除 Vue3 旧工作流软链接触发全量发布。三站产物未变，发布日志未记录槽位切换。
