@@ -57,3 +57,10 @@
 - 在干净导出中离线冻结安装，运行 `pnpm run eslint:fix` 和工作流的三个单站验证分支，每次只生成对应 dist。通过 gh 替身核对三个部署入口的仓库、main 分支及目标站。临时副本中 16 个命令与工作流配置回退样本均被测试拦截。
 - 用真实构建结果在临时目录模拟上传和公网响应，验证单站、全量、内容不变、途中失败停止及重试。当前首页缺失时拒绝覆盖备用目录。独立审查发现回切本身失败时可能丢失备用版本，三端均先复现再复验，现保留恢复现场并阻止后续覆盖。
 - 本轮仅本地验收，未推送、连接生产主机或触发远端 Actions。新工作流的真实上传和公网切换待后续发布验证。
+
+### 2026-12-16 新工作流生产验收
+
+- [首次全量发布 #46](https://github.com/HuberyYang-Space/about-me/actions/runs/49711938973) 上传成功，SSH 步骤在切换前失败。ssh-action v1.2.5 把 TARGET 覆盖为工具路径。重放复现后改用 DEPLOY_SITE，补充回归测试，全量与三个单站参数均传递正确。修复提交 00701e9 的 [dev CI](https://github.com/HuberyYang-Space/about-me/actions/runs/49712422962) 通过 35 项 Node 和 26 项 Python 测试。
+- [main 全量发布 #47](https://github.com/HuberyYang-Space/about-me/actions/runs/49712674169) 和 `pnpm run deploy:react` 触发的[单站发布 #48](https://github.com/HuberyYang-Space/about-me/actions/runs/49712992124) 均通过构建、上传与公网首页验收。产物相同，HTML、React、Vue3 仍使用 a、b、a。六个槽位的目录编号和文件校验值均未变。发布锁空闲，incoming 和切换临时目录无残留，nginx -t 通过。
+- 从独立构建比对 21 个公网文件，均一致。Vue3 的两份 gzip 仅操作系统标记与本机不同，解压内容一致。Chrome 正式域名测试通过 HTML 8 项、React 9 项、Vue3 5 项、跨端 4 项，单站发布后再次核对三站文件及 React 9 项。三站头像冷访问各请求一次，热访问传输 0 B。抽查桌面连续录制和 390×844 模拟视口，未使用手机真机。
+- 本次验证覆盖真实全量和 React 单站发布。未为测试修改线上内容或强制轮换槽位，实际切换和失败回退沿用隔离演练结果。
