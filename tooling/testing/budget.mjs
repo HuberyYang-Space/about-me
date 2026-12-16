@@ -10,7 +10,7 @@ const style = /\.css$/
 const script = /\.js$/
 const all = /./
 
-export function checkBudget() {
+export function checkBudget(app) {
   const files = readdirSync('dist', { recursive: true }).filter(f => statSync(`dist/${f}`).isFile())
   const entries = files.filter(f => !f.endsWith('.gz') && !f.startsWith('licenses/')).map((file) => {
     const bytes = readFileSync(`dist/${file}`)
@@ -21,6 +21,17 @@ export function checkBudget() {
         : bytes.length,
     }
   })
+  return verifyBudget(app, entries)
+}
+
+export function verifyBudget(app, entries) {
+  const limits = {
+    html: [2000, 50000],
+    react: [75000, 120000],
+    vue3: [60000, 100000],
+  }
+  const [js, total] = limits[app]
+  assert.equal(entries.filter(({ file }) => avatar.test(file)).length, 1, '应只有一个头像')
   const budget = (pattern, limit) => {
     const size = entries.filter(({ file }) => pattern.test(file)).reduce((sum, item) => sum + item.size, 0)
     assert(size > 0 && size <= limit, `${pattern} 实测 ${size} B，预算 ${limit} B`)
@@ -30,6 +41,6 @@ export function checkBudget() {
   budget(icon, 10000)
   budget(font, 24000)
   budget(style, 6000)
-  budget(script, 2000)
-  return budget(all, 50000)
+  budget(script, js)
+  return budget(all, total)
 }

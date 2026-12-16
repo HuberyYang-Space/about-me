@@ -1,26 +1,11 @@
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { gzipSync } from 'node:zlib'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 
-const files = readdirSync('dist', { recursive: true })
-function budget(pattern, limit, label, compress = false) {
-  const matches = files.filter(file => pattern.test(file))
-  const size = matches.reduce((sum, file) => {
-    const data = readFileSync(`dist/${file}`)
-    return sum + (compress
-      ? gzipSync(data).length
-      : data.length)
-  }, 0)
-  assert(size > 0 && size <= limit, `${label} 实测 ${size} B，预算 ${limit} B`)
-}
+import { checkBudget } from '../../../tooling/testing/budget.mjs'
 
-budget(/favicon.*\.png$/, 10000, '图标')
-budget(/avatar.*\.webp$/, 15000, '头像')
-budget(/\.(?:woff2?|ttf|otf)$/, 24000, '字体')
-budget(/\.css$/, 6000, 'CSS gzip', true)
+checkBudget('vue3')
 
 async function smoke(browser, url) {
   const page = await browser.newPage({

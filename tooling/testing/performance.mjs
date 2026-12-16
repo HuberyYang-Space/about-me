@@ -8,6 +8,7 @@ import { gzipSync } from 'node:zlib'
 import { chromium } from 'playwright-core'
 import { checkBudget } from './budget.mjs'
 
+const app = process.argv[2]
 const types = {
   '.js': 'text/javascript',
   '.css': 'text/css',
@@ -98,7 +99,7 @@ async function measure(page, url) {
 }
 
 async function main() {
-  log('资源预算（字节）', checkBudget())
+  log('资源预算（字节）', checkBudget(app))
   const browser = await chromium.launch({ channel: 'chrome', chromiumSandbox: true })
   try {
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
@@ -139,7 +140,13 @@ async function main() {
       median(key),
     ])))
     if (mbps === 10) {
-      assert(median('fcp') <= 500 && median('avatar') <= 500 && median('title') <= 500 && median('gap') <= 150, '冷启动超出预算')
+      const limit = app === 'html'
+        ? 300
+        : 500
+      assert(median('fcp') <= limit && median('avatar') <= limit && median('title') <= limit, '冷启动超出预算')
+      assert(median('gap') <= (app === 'html'
+        ? 100
+        : 150), '标题与头像绘制间隔过长')
     }
   }
   finally {

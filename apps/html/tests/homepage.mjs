@@ -3,9 +3,9 @@ import { test } from 'node:test'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 
-import { checkBudget } from './budget.mjs'
+import { checkBudget } from '../../../tooling/testing/budget.mjs'
 
-checkBudget()
+checkBudget('html')
 async function layout(browser, url) {
   const page = await browser.newPage({ deviceScaleFactor: 3, hasTouch: true, isMobile: true })
   await page.goto(url)
