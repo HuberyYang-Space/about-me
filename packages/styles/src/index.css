@@ -1,0 +1,10 @@
+@import './navigation.css';
+@import './card.css';
+@import './feedback.css';
+@import './motion.css';
+
+@font-face {
+  font-family: 'Anton';
+  src: url('@about-me/assets/anton-latin.woff2') format('woff2');
+  font-display: swap;
+}

@@ -1,3 +1,4 @@
+import { versions } from '@about-me/profile'
 import './Navigater.css'
 
 export default function Navigater() {
@@ -8,8 +9,8 @@ export default function Navigater() {
         React
         <span />
       </span>
-      <a className="vue" href="https://vue3.huberyyang.site/">to Vue</a>
-      <a className="html" href="https://html.huberyyang.site/">to Html</a>
+      <a className="vue" href={versions.vue3}>to Vue</a>
+      <a className="html" href={versions.html}>to Html</a>
     </nav>
   )
 }

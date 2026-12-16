@@ -1,3 +1,4 @@
+import '@about-me/styles/index.css'
 import './main.scss'
 
 const avatar = document.querySelector<HTMLImageElement>('img.avatar')!

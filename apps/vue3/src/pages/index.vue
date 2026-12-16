@@ -1,51 +1,19 @@
 <script setup lang='ts' vapor>
-import Icon1 from '~/assets/icon1.svg'
-import Icon2 from '~/assets/icon2.svg'
-import Icon3 from '~/assets/icon3.svg'
-import Icon4 from '~/assets/icon4.svg'
+import avatar from '@about-me/assets/avatar.webp'
+import Icon1 from '@about-me/assets/icon1.svg'
+import Icon2 from '@about-me/assets/icon2.svg'
+import Icon3 from '@about-me/assets/icon3.svg'
+import Icon4 from '@about-me/assets/icon4.svg'
+import { contacts, socialLinks as links, userInfo } from '@about-me/profile'
 
 const avatarFailed = shallowRef(false)
-const userInfo = {
-  name: 'Hubery Yang',
-  desc: '👋 Hi, 我是 "Hubery Yang"',
-  post: '👨‍💻 前端开发者 | Vue & Nuxt & React & Python',
-  hobby: '🚀 脚本编写, 网站开发',
-  script: '💓 拍摄 | 剪辑 | 阅读 | 羽毛球',
-  mail: '18830279823@163.com',
-  phone: '17274892516',
+const icons = {
+  1: Icon1,
+  2: Icon2,
+  3: Icon3,
+  4: Icon4,
 }
-
-const contacts = [
-  { type: 'mail', label: '邮箱', icon: '📧' },
-  { type: 'phone', label: '电话', icon: '📱' },
-] as const
-
-const socialLinks = [
-  {
-    title: 'github',
-    icon: Icon1,
-    size: 20,
-    url: 'https://github.com/Hub-yang',
-  },
-  {
-    title: 'X',
-    icon: Icon2,
-    size: 14,
-    url: 'https://twitter.com/mochenghualei',
-  },
-  {
-    title: 'bilibili',
-    icon: Icon3,
-    size: 16,
-    url: 'https://space.bilibili.com/278851804',
-  },
-  {
-    title: 'youtube',
-    icon: Icon4,
-    size: 18,
-    url: 'https://www.youtube.com/@HuberyYang',
-  },
-]
+const socialLinks = links.map(link => ({ ...link, icon: icons[link.icon] }))
 
 const navigation = useTemplateRef<HTMLElement>('navigation')
 const feedback = useTemplateRef<HTMLElement>('feedback')
@@ -129,7 +97,7 @@ async function onCopyClick(type: 'mail' | 'phone') {
           <span v-for="key in 4" :key class="circle" :class="[`circle${key + 1}`]">
             <template v-if="key === 4">
               <span v-if="avatarFailed" aria-hidden="true">HY</span>
-              <img v-else class="avatar" src="../assets/avatar.webp" width="65" height="65" alt="" @error="avatarFailed = true">
+              <img v-else class="avatar" :src="avatar" width="65" height="65" alt="" @error="avatarFailed = true">
             </template>
           </span>
         </div>

@@ -1,55 +1,22 @@
+import avatar from '@about-me/assets/avatar.webp'
+import Icon1 from '@about-me/assets/icon1.svg?react'
+import Icon2 from '@about-me/assets/icon2.svg?react'
+import Icon3 from '@about-me/assets/icon3.svg?react'
+import Icon4 from '@about-me/assets/icon4.svg?react'
+import { contacts, socialLinks as links, userInfo } from '@about-me/profile'
 import { useLayoutEffect, useRef, useState } from 'react'
-import Icon1 from '~/assets/icon1.svg?react'
-import Icon2 from '~/assets/icon2.svg?react'
-import Icon3 from '~/assets/icon3.svg?react'
-import Icon4 from '~/assets/icon4.svg?react'
 import Footer from '~/components/Footer'
 import LetterGlitch from '~/components/LetterGlitch'
 import Navigater from '~/components/Navigater/Navigater'
-import avatar from './assets/avatar.webp'
 import './App.css'
 
-const socialLinks = [
-  {
-    title: 'github',
-    Icon: Icon1,
-    size: 20,
-    url: 'https://github.com/Hub-yang',
-  },
-  {
-    title: 'X',
-    Icon: Icon2,
-    size: 14,
-    url: 'https://twitter.com/mochenghualei',
-  },
-  {
-    title: 'bilibili',
-    Icon: Icon3,
-    size: 16,
-    url: 'https://space.bilibili.com/278851804',
-  },
-  {
-    title: 'youtube',
-    Icon: Icon4,
-    size: 18,
-    url: 'https://www.youtube.com/@HuberyYang',
-  },
-]
-
-const userInfo = {
-  name: 'Hubery Yang',
-  desc: '👋 Hi, 我是 "Hubery Yang"',
-  post: '👨‍💻 前端开发者 | Vue & Nuxt & React & Python',
-  hobby: '🚀 脚本编写, 网站开发',
-  script: '💓 拍摄 | 剪辑 | 阅读 | 羽毛球',
-  mail: '18830279823@163.com',
-  phone: '17274892516',
+const icons = {
+  1: Icon1,
+  2: Icon2,
+  3: Icon3,
+  4: Icon4,
 }
-
-const contacts = [
-  { type: 'mail', label: '邮箱', icon: '📧' },
-  { type: 'phone', label: '电话', icon: '📱' },
-] as const
+const socialLinks = links.map(link => ({ ...link, Icon: icons[link.icon] }))
 
 function Profile() {
   const [avatarFailed, setAvatarFailed] = useState(false)

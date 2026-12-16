@@ -1,0 +1,71 @@
+@media (hover: hover) and (pointer: fine) and (min-width: 600px) and (prefers-reduced-motion: no-preference) {
+  .info_card:hover .card {
+    transform: rotate3d(1, 1, 0, 30deg);
+    box-shadow:
+      rgba(5, 71, 17, 0.3) 30px 50px 25px -40px,
+      rgba(5, 71, 17, 0.1) 0px 25px 30px 0px;
+  }
+
+  .info_card:hover .card .bottom .social-buttons-container a {
+    transform: translate3d(0, 0, 50px);
+    box-shadow: rgba(5, 71, 17, 0.2) -5px 20px 10px 0px;
+  }
+
+  .info_card:hover .card .glass .title {
+    transform: translate3d(0, 0, 30px);
+    text-shadow: -10px 30px 10px rgba(5, 71, 17, 0.5);
+  }
+
+  /* 进出场共用时序，从底部大圆环到头像依次过渡。 */
+  .info_card .card .logo .circle {
+    transition: transform 0.5s ease-in-out calc((var(--layer) + 1) * 0.4s);
+  }
+
+  .info_card:hover .card .logo .circle {
+    transform: translateZ(calc(60px + var(--layer) * 20px));
+  }
+
+  .info_card:hover .social-buttons-container a:nth-child(1) {
+    transition-delay: 0.4s;
+  }
+
+  .info_card:hover .social-buttons-container a:nth-child(2) {
+    transition-delay: 0.6s;
+  }
+
+  .info_card:hover .social-buttons-container a:nth-child(3) {
+    transition-delay: 0.8s;
+  }
+
+  .info_card:hover .social-buttons-container a:nth-child(4) {
+    transition-delay: 1s;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .versions > * {
+    transition:
+      color 0.6s ease,
+      background-color 0.6s ease;
+  }
+
+  .versions [aria-current] span {
+    transition: transform 0.6s ease;
+  }
+
+  .social-buttons-container a::after {
+    transition: clip-path 0.2s ease-in-out;
+  }
+
+  .copy-feedback span {
+    transition:
+      transform 0.5s ease,
+      visibility 0s 0.5s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .info_card * {
+    transition: none !important;
+  }
+}

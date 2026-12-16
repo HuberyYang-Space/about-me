@@ -10,7 +10,8 @@
     "moduleDetection": "force",
     "useDefineForClassFields": true,
     "types": [
-      "vite/client"
+      "vite/client",
+      "node"
     ],
     "allowImportingTsExtensions": true,
     "noUnusedParameters": true,
@@ -19,6 +20,7 @@
     "noUncheckedSideEffectImports": true
   },
   "include": [
-    "src"
+    "src",
+    "vite.config.ts"
   ]
 }

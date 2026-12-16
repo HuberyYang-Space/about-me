@@ -1,0 +1,11 @@
+{
+  "name": "@about-me/styles",
+  "type": "module",
+  "private": true,
+  "exports": {
+    "./index.css": "./src/index.css"
+  },
+  "dependencies": {
+    "@about-me/assets": "workspace:*"
+  }
+}

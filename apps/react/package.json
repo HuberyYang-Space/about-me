@@ -23,6 +23,9 @@
     "rollback": "node ../../scripts/deploy/cli.mjs rollback react"
   },
   "dependencies": {
+    "@about-me/assets": "workspace:*",
+    "@about-me/profile": "workspace:*",
+    "@about-me/styles": "workspace:*",
     "react": "catalog:react",
     "react-dom": "catalog:react"
   },

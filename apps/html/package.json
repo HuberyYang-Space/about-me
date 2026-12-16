@@ -22,8 +22,14 @@
     "deploy:verify": "node ../../scripts/deploy/cli.mjs verify html",
     "rollback": "node ../../scripts/deploy/cli.mjs rollback html"
   },
+  "dependencies": {
+    "@about-me/assets": "workspace:*",
+    "@about-me/profile": "workspace:*",
+    "@about-me/styles": "workspace:*"
+  },
   "devDependencies": {
     "@antfu/eslint-config": "catalog:",
+    "@types/node": "catalog:",
     "adm-zip": "catalog:html",
     "eslint": "catalog:",
     "eslint-plugin-format": "catalog:",
