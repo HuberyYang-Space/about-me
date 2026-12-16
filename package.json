@@ -28,7 +28,7 @@
     "typecheck:packages": "tsc --noEmit -p tooling/typescript/packages.json",
     "test:packages": "node --test tests/shared/*.test.mjs",
     "test:integration": "node --test tests/integration/*.test.mjs",
-    "test:deploy": "python3 -B -m unittest discover -s tests/deployment -p 'test_*.py'",
+    "test:deploy": "node --test tests/deployment/*.test.mjs && python3 -B -m unittest discover -s tests/deployment -p 'test_*.py'",
     "test": "pnpm run test:packages && pnpm --filter './apps/*' run test && pnpm run test:integration && pnpm run test:deploy",
     "check": "pnpm run deps:check && pnpm run lint && pnpm run format:check && pnpm run typecheck",
     "verify": "pnpm run check && pnpm run test && pnpm run test:perf",

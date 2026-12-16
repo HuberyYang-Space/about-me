@@ -11,6 +11,20 @@ import urllib.request
 from pathlib import Path
 
 
+sites = {
+    "html": ("/www/about-me-releases", 'class="info_card"'),
+    "react": ("/www/about-me-react-releases", 'id="root"'),
+    "vue3": ("/www/about-me-vue3-releases", 'id="app"'),
+}
+
+
+def release_tag(run, attempt):
+    # 为旧三仓的运行编号保留独立区间，旧任务无法覆盖迁移后的版本。
+    if min(run, attempt) < 1:
+        raise ValueError("无效的工作流编号")
+    return 1_000_000 + run, attempt
+
+
 def version(tag):
     if not re.fullmatch(r"[1-9][0-9]*-[1-9][0-9]*", tag):
         raise ValueError("无效的发布编号")
@@ -33,9 +47,9 @@ def unpack(archive, stage):
                 target.write(source.read())
 
 
-def verify(site):
+def verify(site, app):
     html = (site / "index.html").read_text()
-    if 'class="info_card"' not in html or not (site / "licenses/Anton-OFL.txt").stat().st_size:
+    if sites[app][1] not in html or not (site / "licenses/Anton-OFL.txt").stat().st_size:
         raise ValueError("首页或字体许可异常")
     assets = site / "assets"
     sources = [site / "index.html", *assets.glob("*.css"), *assets.glob("*.js")]
@@ -54,12 +68,12 @@ def inventory(site):
     return {p.relative_to(site): p.read_bytes() for p in site.rglob("*") if p.is_file()}
 
 
-def check_public(site):
+def check_public(site, app):
     for name, expected in inventory(site).items():
         if name.suffix == ".gz":
             continue
         path = "" if name == Path("index.html") else name.as_posix()
-        url = "https://html.huberyyang.site/" + path
+        url = f"https://{app}.huberyyang.site/" + path
         request = urllib.request.Request(url, headers={"Cache-Control": "no-cache"})
         for attempt in range(3):
             try:
@@ -79,7 +93,9 @@ def switch(root, work, slot):
     os.replace(link, root / "current")
 
 
-def activate(root, tag, archive=None, checksum=None):
+def activate(root, tag, archive=None, checksum=None, *, app, commit):
+    if app not in sites or not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise ValueError("无效的应用或提交")
     number = version(tag)
     with (root / "release.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
@@ -87,10 +103,14 @@ def activate(root, tag, archive=None, checksum=None):
         if any(root.glob(".switch-*")):
             raise ValueError("有未完成的切换，请核对在用版本和暂存目录")
         with tempfile.TemporaryDirectory(prefix=".switch-", dir=root) as tmp:
-            publish(root, Path(tmp), tag, number, archive, checksum)
+            work = Path(tmp)
+            publish(root, work, tag, number, archive, checksum, app)
+            # 只在验收成功后推进该站基线。手动回滚也记录当时的 main，避免普通文档更新重新发布。
+            (work / "checked").write_text(commit)
+            os.replace(work / "checked", root / "current/checked")
 
 
-def publish(root, work, tag, number, archive, checksum):
+def publish(root, work, tag, number, archive, checksum, app):
     link = root / "current"
     active = os.readlink(link) if link.is_symlink() else None
     if active not in (None, "a", "b") or (link.exists() and active is None):
@@ -122,10 +142,10 @@ def publish(root, work, tag, number, archive, checksum):
         site = candidate / "site"
         site.mkdir(parents=True)
         unpack(archive, site)
-        verify(site)
+        verify(site, app)
         files = inventory(site)
         if active and files == inventory(link / "site"):
-            check_public(link / "site")
+            check_public(link / "site", app)
             (work / "latest").write_text(tag)
             os.replace(work / "latest", watermark)
             print("公网内容一致，保留现有两个版本")
@@ -143,7 +163,7 @@ def publish(root, work, tag, number, archive, checksum):
             candidate.rename(target)
             installed = True
         switch(root, work, target)
-        check_public(target / "site")
+        check_public(target / "site", app)
     except BaseException:
         if link.is_symlink() and os.readlink(link) == target.name:
             if active:
@@ -155,21 +175,23 @@ def publish(root, work, tag, number, archive, checksum):
         if previous.exists():
             previous.rename(target)
         if active:
-            check_public(link / "site")
+            check_public(link / "site", app)
         raise
     print(f"公网验收通过，current -> {target.name} ({tag})")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("root", type=Path)
-    parser.add_argument("tag")
+    parser.add_argument("app", choices=sites)
+    parser.add_argument("commit")
     mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--rollback", action="store_true")
-    mode.add_argument("--publish", nargs=2, metavar=("ARCHIVE", "SHA256"))
+    mode.add_argument("--rollback", metavar="TAG")
+    mode.add_argument("--publish", nargs=4, metavar=("RUN", "ATTEMPT", "ARCHIVE", "SHA256"))
     args = parser.parse_args()
+    root = Path(sites[args.app][0])
     if args.rollback:
-        activate(args.root, args.tag)
+        activate(root, args.rollback, app=args.app, commit=args.commit)
     else:
-        archive_path, digest = args.publish
-        activate(args.root, args.tag, Path(archive_path), digest)
+        run, attempt, archive, digest = args.publish
+        tag = "-".join(map(str, release_tag(int(run), int(attempt))))
+        activate(root, tag, Path(archive), digest, app=args.app, commit=args.commit)

@@ -1,0 +1,99 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 发布范围
+        type: choice
+        options: [affected, all, html, react, vue3]
+        default: affected
+      rollback:
+        description: 仅单站回滚时填写上一版本编号
+        type: string
+        required: false
+
+concurrency:
+  group: deploy-about-me
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/setup@v1
+        with:
+          version: 11.22.0
+          runtime: node@lts
+          cache: true
+          install: false
+      - run: pnpm install --frozen-lockfile
+      - name: 获取各站在用版本的验收基线
+        id: state
+        uses: appleboy/ssh-action@v1.2.5
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USERNAME }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          fingerprint: ${{ secrets.SERVER_HOST_FINGERPRINT }}
+          capture_stdout: true
+          script_path: scripts/deploy/state.sh
+      - id: plan
+        run: node scripts/deploy/cli.mjs ci
+        env:
+          STATE: ${{ steps.state.outputs.stdout }}
+          TARGET: ${{ inputs.target }}
+          ROLLBACK: ${{ inputs.rollback }}
+      - name: 全部目标验收通过后才允许发布
+        if: steps.plan.outputs.targets != '[]'
+        run: node scripts/deploy/prepare.mjs
+        env:
+          TARGETS: ${{ steps.plan.outputs.targets }}
+          ROLLBACK: ${{ steps.plan.outputs.rollback }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: steps.plan.outputs.targets != '[]' && !steps.plan.outputs.rollback
+        with:
+          name: homepage-${{ github.sha }}-${{ github.run_attempt }}
+          path: bundles/*.tar.gz
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - name: 发布 html
+        if: contains(fromJSON(steps.plan.outputs.targets), 'html')
+        uses: ./.github/actions/publish
+        with:
+          app: html
+          rollback: ${{ steps.plan.outputs.rollback }}
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USERNAME }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          fingerprint: ${{ secrets.SERVER_HOST_FINGERPRINT }}
+      - name: 发布 react
+        if: contains(fromJSON(steps.plan.outputs.targets), 'react')
+        uses: ./.github/actions/publish
+        with:
+          app: react
+          rollback: ${{ steps.plan.outputs.rollback }}
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USERNAME }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          fingerprint: ${{ secrets.SERVER_HOST_FINGERPRINT }}
+      - name: 发布 vue3
+        if: contains(fromJSON(steps.plan.outputs.targets), 'vue3')
+        uses: ./.github/actions/publish
+        with:
+          app: vue3
+          rollback: ${{ steps.plan.outputs.rollback }}
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USERNAME }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          fingerprint: ${{ secrets.SERVER_HOST_FINGERPRINT }}
