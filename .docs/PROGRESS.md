@@ -33,4 +33,19 @@
 | React |    97447 |          308ms |          308ms |
 | Vue3  |    81369 |          276ms |          276ms |
 
-三端均验证五次冷访问各一次头像请求，热访问使用缓存。下一步是单独确认[生产接管](DEPLOY.md)。
+三端均验证五次冷访问各一次头像请求，热访问使用缓存。
+
+### 生产接管与验收
+
+2026-12-16，停用 React 和 Vue3 旧仓的发布入口并确认队列为空。提交 6e1479f 通过 [dev CI](https://github.com/HuberyYang-Space/about-me/actions/runs/49700358529) 和 [main 发布 #44](https://github.com/HuberyYang-Space/about-me/actions/runs/49705849640)。三站独立切换至 1000044-1，验收基线均指向该提交。以下仅记录切换时状态，回滚前按[发布流程](DEPLOY.md)重新核实版本。
+
+| 站点  | 当前槽位 | 上一版本 | 线上首页测试 |
+| ----- | -------- | -------- | -----------: |
+| HTML  | a        | 43-1     |            8 |
+| React | b        | 28-1     |            9 |
+| Vue3  | a        | 35-1     |            5 |
+
+- 从 GitHub 重新克隆并核对三条历史及 html-v1.0.0、vue3-v1.0.0 标签。主目录执行 pnpm install --frozen-lockfile、pnpm run verify 通过，Node 37 项、Python 44 项。按[模拟网络标准](TESTING.md)复测，三端头像绘制中位数依次为 240、312、288ms。
+- pnpm run deploy:verify 通过。在临时检出中将首页和集成用例指向生产域名，Chrome 通过上表 22 项和跨端 4 项，含无脚本 HTML、资源失败、模拟剪贴板、键盘操作、圆环时序和 React 背景。抽查三站各 203 帧录制中的交互画面及 390×844 视口。未使用手机真机，未主动回滚生产版本。
+- 三站共 21 个公网文件与 Actions 发布包逐字节一致，Vue3 的两份 gzip 解压后和原文件一致。首页 no-cache，头像 12458 B，冷访问一次请求，热访问传输 0 B。
+- 清理旧站目录和对应迁移配置备份后，nginx -t、三站公网文件比对和 pnpm run deploy:verify 再次通过。保留各站正常的双槽位回滚机制。

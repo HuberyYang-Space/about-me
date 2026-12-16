@@ -1,10 +1,10 @@
 # 发布与回滚
 
-## 生产接管前
+## 发布入口
 
-1. 原仓继续服务。另行确认切换窗口后核对主仓 Actions 权限与 SERVER_HOST、SERVER_USERNAME、SERVER_SSH_KEY、SERVER_HOST_FINGERPRINT 的配置。确保三站使用同一部署主机和账号，核实主机指纹。
-2. 三站分别检查 current、a/b、latest、剩余空间和 incoming 写权限，确认没有未完成的切换。核实历史编号低于 1000000。核对 [HTML](../deploy/html/homepage.conf)、[React](../deploy/react/homepage.conf)、[Vue3](../deploy/vue3/homepage.conf) 对应目录。现有域名和 Nginx 目录保持不变。
-3. 在提升 main 前停止旧仓发布入口并排空待执行任务，保留旧仓及其 Git 历史。先验证 dev CI，确认后再提升 main。旧仓任务和新工作流不能同时管理一个站点。
+三个站点由 [about-me](https://github.com/HuberyYang-Space/about-me) 统一发起发布。先推送 dev 并检查 CI，再将通过的提交快进至 main。历史接管记录见[工程进度](PROGRESS.md)。
+
+三个域名沿用独立的 A/B 目录。服务器配置分别见 [HTML](../deploy/html/homepage.conf)、[React](../deploy/react/homepage.conf) 和 [Vue3](../deploy/vue3/homepage.conf)。排查发布失败时，核对目标站的 current、a/b、latest、incoming 写权限和磁盘空间。连接异常时检查 Actions 的 SERVER_HOST、SERVER_USERNAME、SERVER_SSH_KEY、SERVER_HOST_FINGERPRINT 配置及服务器指纹。
 
 ## 日常发布
 
