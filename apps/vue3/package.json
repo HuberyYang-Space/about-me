@@ -4,13 +4,23 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "vite --open",
+    "dev": "vite --port 5175 --strictPort",
     "build": "vue-tsc --noEmit && vite build",
-    "preview": "vite preview",
-    "test": "node --test tests/homepage.mjs",
+    "preview": "vite preview --port 4175 --strictPort",
+    "test": "pnpm run build && pnpm run test:smoke",
     "lint": "eslint . --max-warnings=0",
     "lint:fix": "eslint --fix",
-    "typecheck": "vue-tsc --noEmit"
+    "typecheck": "vue-tsc --noEmit",
+    "clean": "node ../../scripts/workspace/run.mjs clean",
+    "format": "eslint . --fix --fix-type layout",
+    "format:check": "node ../../tooling/eslint/format.mjs",
+    "test:smoke": "node --test tests/homepage.mjs",
+    "test:perf": "pnpm run build && node ../../tooling/testing/performance.mjs vue3",
+    "check": "pnpm run lint && pnpm run format:check && pnpm run typecheck",
+    "verify": "pnpm run check && pnpm run test && pnpm run test:perf",
+    "deploy": "node ../../scripts/deploy/cli.mjs vue3",
+    "deploy:verify": "node ../../scripts/deploy/cli.mjs verify vue3",
+    "rollback": "node ../../scripts/deploy/cli.mjs rollback vue3"
   },
   "dependencies": {
     "@vueuse/core": "catalog:vue",

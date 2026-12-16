@@ -4,13 +4,23 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --port 5173 --strictPort",
     "build": "vite build",
-    "preview": "vite preview",
+    "preview": "vite preview --port 4173 --strictPort",
     "lint": "eslint . --max-warnings=0",
     "lint:fix": "eslint . --fix",
-    "test": "node --test tests/homepage.mjs",
-    "typecheck": "tsc --noEmit"
+    "test": "pnpm run build && pnpm run test:smoke",
+    "typecheck": "tsc --noEmit",
+    "clean": "node ../../scripts/workspace/run.mjs clean",
+    "format": "eslint . --fix --fix-type layout",
+    "format:check": "node ../../tooling/eslint/format.mjs",
+    "test:smoke": "node --test tests/homepage.mjs",
+    "test:perf": "pnpm run build && node ../../tooling/testing/performance.mjs html",
+    "check": "pnpm run lint && pnpm run format:check && pnpm run typecheck",
+    "verify": "pnpm run check && pnpm run test && pnpm run test:perf",
+    "deploy": "node ../../scripts/deploy/cli.mjs html",
+    "deploy:verify": "node ../../scripts/deploy/cli.mjs verify html",
+    "rollback": "node ../../scripts/deploy/cli.mjs rollback html"
   },
   "devDependencies": {
     "@antfu/eslint-config": "catalog:",

@@ -4,13 +4,23 @@
   "version": "1.0.2",
   "private": true,
   "scripts": {
-    "dev": "vite --open",
+    "dev": "vite --port 5174 --strictPort",
     "build": "tsc -b && vite build",
-    "preview": "vite preview",
+    "preview": "vite preview --port 4174 --strictPort",
     "lint": "eslint . --max-warnings=0",
     "lint:fix": "eslint --fix",
-    "test": "node --test tests/homepage.mjs",
-    "typecheck": "tsc -b"
+    "test": "pnpm run build && pnpm run test:smoke",
+    "typecheck": "tsc -b",
+    "clean": "node ../../scripts/workspace/run.mjs clean",
+    "format": "eslint . --fix --fix-type layout",
+    "format:check": "node ../../tooling/eslint/format.mjs",
+    "test:smoke": "node --test tests/homepage.mjs",
+    "test:perf": "pnpm run build && node ../../tooling/testing/performance.mjs react",
+    "check": "pnpm run lint && pnpm run format:check && pnpm run typecheck",
+    "verify": "pnpm run check && pnpm run test && pnpm run test:perf",
+    "deploy": "node ../../scripts/deploy/cli.mjs react",
+    "deploy:verify": "node ../../scripts/deploy/cli.mjs verify react",
+    "rollback": "node ../../scripts/deploy/cli.mjs rollback react"
   },
   "dependencies": {
     "react": "catalog:react",
