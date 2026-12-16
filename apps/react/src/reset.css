@@ -1,0 +1,32 @@
+*,
+::before,
+::after {
+  margin: 0;
+  padding: 0;
+  border: 0 solid;
+  box-sizing: border-box;
+}
+html {
+  line-height: 1.5;
+  font-family:
+    ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  -webkit-text-size-adjust: 100%;
+}
+h1 {
+  font-weight: inherit;
+}
+button {
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+a {
+  text-decoration: inherit;
+  color: inherit;
+}
+svg,
+img {
+  display: block;
+  vertical-align: middle;
+}
