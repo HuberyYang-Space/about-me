@@ -31,3 +31,12 @@ test('三个单站入口各自派发一次主仓 main 工作流', (t) => {
     assert.equal(result.trim(), `workflow run deploy.yml --repo HuberyYang-Space/about-me --ref main -f target=${app}`)
   }
 })
+
+test('SSH 发布沿用构建站点，避开 ssh-action 的内部 TARGET 变量', () => {
+  const { env, steps } = workflow.jobs.deploy
+  const ssh = steps.find(step => step.uses?.startsWith('appleboy/ssh-action@')).with
+  const site = Object.keys(env).find(key => env[key].includes('inputs.target'))
+  assert.notEqual(site, 'TARGET')
+  assert(ssh.envs.split(',').includes(site))
+  assert(ssh.script.includes(`activate.py "$${site}"`))
+})

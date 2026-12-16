@@ -21,7 +21,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
-      TARGET: ${{ inputs.target || 'all' }}
+      DEPLOY_SITE: ${{ inputs.target || 'all' }}
       UPLOAD: /www/about-me-releases/incoming/${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v4
@@ -35,9 +35,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: 构建并验证
         run: |
-          case "$TARGET" in
+          case "$DEPLOY_SITE" in
             all) pnpm run verify ;;
-            html|react|vue3) pnpm --filter "@about-me/$TARGET" run verify ;;
+            html|react|vue3) pnpm --filter "@about-me/$DEPLOY_SITE" run verify ;;
             *) exit 1 ;;
           esac
       - uses: appleboy/scp-action@v1.0.0
@@ -54,10 +54,10 @@ jobs:
           username: ${{ secrets.SERVER_USERNAME }}
           key: ${{ secrets.SERVER_SSH_KEY }}
           fingerprint: ${{ secrets.SERVER_HOST_FINGERPRINT }}
-          envs: TARGET,UPLOAD
+          envs: DEPLOY_SITE,UPLOAD
           script: |
             set -eu
             umask 022
             cd "$UPLOAD"
             trap 'rm -rf -- "$UPLOAD"' EXIT
-            python3 -B scripts/release/activate.py "$TARGET"
+            python3 -B scripts/release/activate.py "$DEPLOY_SITE"
