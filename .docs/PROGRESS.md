@@ -8,8 +8,8 @@ HTML、React、Vue3 共用一个 pnpm 工作区，分别构建和部署。[根�
 
 - 2026-12-16 本地文档整理。三个应用目录分别启动只读新会话，均未调用工具，自动加载的 13 条项目规则与根文件一致。核对 25 条根命令、文档链接和三份归档的 Git 目录树，均通过。
 - `pnpm install --frozen-lockfile` 和 `pnpm run verify` 通过，ESLint 零警告，类型检查、三端构建、35 项 Node 和 26 项 Python 测试通过。按默认模拟网络测得 HTML、React、Vue3 的头像绘制中位数分别为 244、312、276ms。
-- 2026-12-16 生产验收。[全量发布 #47](https://github.com/HuberyYang-Space/about-me/actions/runs/49712674169) 和 [React 单站发布 #48](https://github.com/HuberyYang-Space/about-me/actions/runs/49712992124) 通过。核对 21 个公网文件，Chrome 正式域名测试通过 26 项。三端头像冷访问各请求一次，热访问传输 0 B。
-- 上次发布的产物相同，未轮换槽位。失败回切在隔离环境验证。移动端使用模拟视口，未使用手机真机。
+- 2026-12-16 提交 `ef34033` 通过 [dev CI #6](https://github.com/HuberyYang-Space/about-me/actions/runs/49722982135) 和 [main 全量发布 #49](https://github.com/HuberyYang-Space/about-me/actions/runs/49723236203)。移除 Vue3 旧工作流软链接触发全量发布。三站产物未变，发布日志未记录槽位切换。
+- 独立导出后运行 `pnpm run build`，21 个公网文件逐字节一致，Vue3 两份 gzip 解压内容一致。临时副本将首页与集成测试指向正式域名，Chrome 通过 26 项。三端头像冷访问各请求一次，热访问传输 0 B。移动端使用模拟视口，未使用手机真机。
 
 ## 待办事项
 
@@ -19,3 +19,4 @@ HTML、React、Vue3 共用一个 pnpm 工作区，分别构建和部署。[根�
 
 - 2026-12-15 合仓前的文档和截图保留在当前仓库的 Git 历史中，按原目录查看 [HTML](https://github.com/HuberyYang-Space/about-me/tree/1428d3fe7903d6dae4d27781b37b8341527fa6ea/.docs)、[React](https://github.com/HuberyYang-Space/about-me/tree/4b399f48f8b056d59333a3a5516359cc4872c5ca/.docs)、[Vue3](https://github.com/HuberyYang-Space/about-me/tree/f4e3e9d56026aed50b212e068e83207488cc3006/.docs)。
 - 2026-12-16 按[合仓计划](https://github.com/HuberyYang-Space/about-me/blob/88b40bdafa4b3ce623ec1231c659e2e0f3f6cadc/.docs/plans/2026-12-16-monorepo.md)完成迁移，[发布 #44](https://github.com/HuberyYang-Space/about-me/actions/runs/49705849640) 接管三站。随后精简命令和部署流程，修复 SSH Action 的变量冲突。详见[原始验收记录](https://github.com/HuberyYang-Space/about-me/blob/88b40bdafa4b3ce623ec1231c659e2e0f3f6cadc/.docs/PROGRESS.md)。
+- 精简后的工作流已通过[全量发布 #47](https://github.com/HuberyYang-Space/about-me/actions/runs/49712674169) 和 [React 单站发布 #48](https://github.com/HuberyYang-Space/about-me/actions/runs/49712992124) 验证。失败回切在隔离环境验证。
