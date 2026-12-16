@@ -17,7 +17,7 @@ on:
 
 concurrency:
   group: deploy-about-me
-  cancel-in-progress: false
+  queue: max
 
 permissions:
   contents: read

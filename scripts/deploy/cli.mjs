@@ -8,6 +8,14 @@ import { plan, request } from './plan.mjs'
 
 process.chdir(fileURLToPath(new URL('../../', import.meta.url)))
 const [action, option, tag] = process.argv.slice(2)
+const expected = action === 'rollback'
+  ? 3
+  : action === 'verify'
+    ? 2
+    : 1
+if (process.argv.length !== expected + 2)
+  throw new Error('参数数量不符，预估范围请使用 pnpm run deploy:plan')
+
 const repository = 'HuberyYang-Space/about-me'
 function gh(...args) {
   execFileSync('gh', [...args, '--repo', repository], { stdio: 'inherit' })

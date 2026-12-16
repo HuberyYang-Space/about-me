@@ -7,6 +7,16 @@ import { checkBudget } from '../../../tooling/testing/budget.mjs'
 
 checkBudget('vue3')
 
+async function fallback(browser, url) {
+  const page = await browser.newPage()
+  await page.route('**/*avatar*.webp', route => route.abort())
+  await page.route('**/*.woff2', route => route.abort())
+  await page.goto(url)
+  await page.locator('.circle5').getByText('HY').waitFor({ timeout: 3000 })
+  assert(await page.locator('h1').isVisible())
+  await page.close()
+}
+
 async function smoke(browser, url) {
   const page = await browser.newPage({
     viewport: { width: 320, height: 568 },
@@ -145,6 +155,7 @@ test('首页', async (t) => {
   const browser = await chromium.launch({ channel: 'chrome', chromiumSandbox: true })
   t.after(() => browser.close())
   const url = server.resolvedUrls.local[0]
+  await t.test('头像和字体不可用', () => fallback(browser, url))
   await t.test('首访、键盘与复制反馈', () => smoke(browser, url))
   await t.test('圆环和头像按相同时序进出', () => checkLayers(browser, url))
   await t.test('复制提示经过视口顶边', () => checkMessage(browser, url))

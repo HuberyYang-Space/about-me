@@ -15,8 +15,8 @@ from scripts.release.activate import check_public
 
 
 class ReleaseCases:
-    def activate(self, *args):
-        release.activate(*args, app=self.app, commit="f" * 40)
+    def activate(self, *args, **kwargs):
+        release.activate(*args, **kwargs, app=self.app, commit="f" * 40)
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -111,7 +111,7 @@ release.activate(Path(sys.argv[1]), '2-1', Path(sys.argv[2]), sys.argv[3], app=s
 
     def test_rollback(self):
         self.activate(self.root, "2-1", *self.new)
-        self.activate(self.root, "1-1")
+        self.activate(self.root, "3-1", rollback="1-1")
         self.check_live("1-1")
         self.assertTrue((self.root / "b/site/assets/new.webp").is_file())
         with self.assertRaises(ValueError):
@@ -177,6 +177,31 @@ release.activate(Path(sys.argv[1]), '2-1', Path(sys.argv[2]), sys.argv[3], app=s
         with ThreadPoolExecutor(max_workers=2) as pool:
             list(pool.map(publish, ["9-1", "10-1"], [self.new, self.bundle("third")]))
         self.check_live("10-1")
+
+
+    def test_rollback_fences_older_attempts(self):
+        self.activate(self.root, "2-1", *self.new)
+        self.activate(self.root, "3-1", rollback="1-1")
+        with self.assertRaisesRegex(ValueError, "拒绝过期"):
+            self.activate(self.root, "2-2", *self.new)
+        self.activate(self.root, "4-1", *self.new)
+        with self.assertRaisesRegex(ValueError, "拒绝过期"):
+            self.activate(self.root, "3-2", rollback="1-1")
+        self.check_live("4-1")
+
+    def test_checkpoint_write_failure_reverts(self):
+        replace = os.replace
+
+        def fail_checkpoint(src, dest):
+            if Path(dest).name == "checked":
+                raise OSError("checkpoint")
+            replace(src, dest)
+
+        with patch("scripts.release.activate.os.replace", side_effect=fail_checkpoint):
+            with self.assertRaisesRegex(OSError, "checkpoint"):
+                self.activate(self.root, "2-1", *self.new)
+        self.check_live("1-1")
+        self.assertEqual((self.root / "latest").read_text(), "1-1")
 
     def test_checkpoint(self):
         release.activate(self.root, "2-1", *self.old, app=self.app, commit="a"*40)

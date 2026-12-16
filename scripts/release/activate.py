@@ -93,7 +93,7 @@ def switch(root, work, slot):
     os.replace(link, root / "current")
 
 
-def activate(root, tag, archive=None, checksum=None, *, app, commit):
+def activate(root, tag, archive=None, checksum=None, *, app, commit, rollback=None):
     if app not in sites or not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise ValueError("无效的应用或提交")
     number = version(tag)
@@ -104,13 +104,29 @@ def activate(root, tag, archive=None, checksum=None, *, app, commit):
             raise ValueError("有未完成的切换，请核对在用版本和暂存目录")
         with tempfile.TemporaryDirectory(prefix=".switch-", dir=root) as tmp:
             work = Path(tmp)
-            publish(root, work, tag, number, archive, checksum, app)
-            # 只在验收成功后推进该站基线。手动回滚也记录当时的 main，避免普通文档更新重新发布。
-            (work / "checked").write_text(commit)
-            os.replace(work / "checked", root / "current/checked")
+            publish(root, work, tag, number, archive, checksum, app, commit, rollback)
 
 
-def publish(root, work, tag, number, archive, checksum, app):
+def checkpoint(root, work, slot, operation, commit):
+    # 同时维护操作水位和各槽位验收基线。记录失败时由调用方恢复原站点。
+    checked = slot / "checked"
+    backup = work / "old-checked"
+    if checked.exists():
+        backup.write_bytes(checked.read_bytes())
+    (work / "checked").write_text(commit)
+    (work / "latest").write_text(operation)
+    os.replace(work / "checked", checked)
+    try:
+        os.replace(work / "latest", root / "latest")
+    except BaseException:
+        if backup.exists():
+            os.replace(backup, checked)
+        else:
+            checked.unlink()
+        raise
+
+
+def publish(root, work, tag, number, archive, checksum, app, commit, rollback):
     link = root / "current"
     active = os.readlink(link) if link.is_symlink() else None
     if active not in (None, "a", "b") or (link.exists() and active is None):
@@ -128,16 +144,19 @@ def publish(root, work, tag, number, archive, checksum, app):
     if (active and active not in tags) or (not active and tags):
         raise ValueError("无法确定在用版本")
 
-    if archive is None:
-        if not active or tags.get(target.name) != number:
+    watermark = root / "latest"
+    latest = version(watermark.read_text()) if watermark.exists() else (0, 0)
+    highest = max([latest, *tags.values()])
+    if number < highest:
+        raise ValueError("拒绝过期的发布任务")
+    if rollback is not None:
+        if archive is not None or number == highest:
+            raise ValueError("无效或重复的回滚操作")
+        if not active or tags.get(target.name) != version(rollback):
             raise ValueError("回滚目标与上一版本不符")
     else:
-        if hashlib.sha256(archive.read_bytes()).hexdigest() != checksum:
+        if not archive or hashlib.sha256(archive.read_bytes()).hexdigest() != checksum:
             raise ValueError("发布包校验失败")
-        watermark = root / "latest"
-        latest = version(watermark.read_text()) if watermark.exists() else (0, 0)
-        if number < max([latest, *tags.values()]):
-            raise ValueError("拒绝过期的发布任务")
         candidate = work / "candidate"
         site = candidate / "site"
         site.mkdir(parents=True)
@@ -146,8 +165,7 @@ def publish(root, work, tag, number, archive, checksum, app):
         files = inventory(site)
         if active and files == inventory(link / "site"):
             check_public(link / "site", app)
-            (work / "latest").write_text(tag)
-            os.replace(work / "latest", watermark)
+            checkpoint(root, work, link, tag, commit)
             print("公网内容一致，保留现有两个版本")
             return
         if number == latest or number in tags.values():
@@ -164,6 +182,7 @@ def publish(root, work, tag, number, archive, checksum, app):
             installed = True
         switch(root, work, target)
         check_public(target / "site", app)
+        checkpoint(root, work, target, tag, commit)
     except BaseException:
         if link.is_symlink() and os.readlink(link) == target.name:
             if active:
@@ -177,21 +196,23 @@ def publish(root, work, tag, number, archive, checksum, app):
         if active:
             check_public(link / "site", app)
         raise
-    print(f"公网验收通过，current -> {target.name} ({tag})")
+    print(f"公网验收通过，current -> {target.name} ({rollback or tag})")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("app", choices=sites)
     parser.add_argument("commit")
+    parser.add_argument("run", type=int)
+    parser.add_argument("attempt", type=int)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--rollback", metavar="TAG")
-    mode.add_argument("--publish", nargs=4, metavar=("RUN", "ATTEMPT", "ARCHIVE", "SHA256"))
+    mode.add_argument("--publish", nargs=2, metavar=("ARCHIVE", "SHA256"))
     args = parser.parse_args()
     root = Path(sites[args.app][0])
+    tag = "-".join(map(str, release_tag(args.run, args.attempt)))
     if args.rollback:
-        activate(root, args.rollback, app=args.app, commit=args.commit)
+        activate(root, tag, app=args.app, commit=args.commit, rollback=args.rollback)
     else:
-        run, attempt, archive, digest = args.publish
-        tag = "-".join(map(str, release_tag(int(run), int(attempt))))
+        archive, digest = args.publish
         activate(root, tag, Path(archive), digest, app=args.app, commit=args.commit)
