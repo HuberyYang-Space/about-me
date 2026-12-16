@@ -1,7 +1,9 @@
-import unittest
 import tempfile
+import unittest
 from pathlib import Path
-from scripts.release.activate import sites, verify, release_tag
+from unittest.mock import patch
+
+from scripts.release.activate import check_public, sites, verify
 
 
 class IsolationTest(unittest.TestCase):
@@ -24,9 +26,17 @@ class IsolationTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     verify(site, other)
 
-    def test_tag(self):
-        self.assertGreater(release_tag(1, 1)[0], 43)
-        self.assertGreater(release_tag(2, 1), release_tag(1, 30))
-        self.assertGreater(release_tag(1, 2), release_tag(1, 1))
-        with self.assertRaises(ValueError):
-            release_tag(0, 1)
+    @patch("urllib.request.urlopen")
+    def test_only_checks_homepage(self, request):
+        with tempfile.TemporaryDirectory() as tmp:
+            site = Path(tmp)
+            (site / "index.html").write_bytes(b"new")
+            (site / "other").write_bytes(b"asset")
+            response = request.return_value.__enter__.return_value
+            response.geturl.return_value = "https://html.huberyyang.site/"
+            response.read.return_value = b"new"
+            check_public(site, "html")
+            request.assert_called_once()
+            response.read.return_value = b"old"
+            with self.assertRaises(OSError):
+                check_public(site, "html")

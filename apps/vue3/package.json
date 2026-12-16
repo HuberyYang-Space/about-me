@@ -11,16 +11,14 @@
     "lint": "eslint . --max-warnings=0",
     "lint:fix": "eslint --fix",
     "typecheck": "vue-tsc --noEmit",
-    "clean": "node ../../scripts/workspace/run.mjs clean",
+    "clean": "rm -rf dist node_modules/.tmp node_modules/.vite",
     "format": "eslint . --fix --fix-type layout",
     "format:check": "node ../../tooling/eslint/format.mjs",
     "test:smoke": "node --test tests/homepage.mjs",
-    "test:perf": "pnpm run build && node ../../tooling/testing/performance.mjs vue3",
+    "test:perf": "node ../../tooling/testing/performance.mjs vue3",
     "check": "pnpm run lint && pnpm run format:check && pnpm run typecheck",
     "verify": "pnpm run check && pnpm run test && pnpm run test:perf",
-    "deploy": "node ../../scripts/deploy/cli.mjs vue3",
-    "deploy:verify": "node ../../scripts/deploy/cli.mjs verify vue3",
-    "rollback": "node ../../scripts/deploy/cli.mjs rollback vue3"
+    "deploy": "gh workflow run deploy.yml --repo HuberyYang-Space/about-me --ref main -f target=vue3"
   },
   "dependencies": {
     "@about-me/assets": "workspace:*",

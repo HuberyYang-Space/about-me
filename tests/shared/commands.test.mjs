@@ -6,30 +6,35 @@ function commands(path) {
   return JSON.parse(readFileSync(path, 'utf8')).scripts
 }
 
-test('根入口覆盖所有模块操作', () => {
+test('根目录仅提供七个公共命令和每端六个入口', () => {
   const root = commands('package.json')
+  const names = [
+    'prepare',
+    'build',
+    'test',
+    'eslint',
+    'eslint:fix',
+    'typecheck',
+    'verify',
+  ]
   for (const app of ['html', 'react', 'vue3']) {
     const local = commands(`apps/${app}/package.json`)
     for (const task of [
       'dev',
-      'preview',
       'build',
-      'lint',
-      'lint:fix',
-      'typecheck',
-      'format',
-      'format:check',
       'test',
-      'test:perf',
-      'check',
-      'verify',
+      'typecheck',
+      'eslint',
       'deploy',
-      'deploy:verify',
-      'rollback',
-      'clean',
     ]) {
-      assert(local[task], `${app} 缺少 ${task}`)
-      assert.equal(root[`${task}:${app}`], `pnpm --filter @about-me/${app} run ${task}`)
+      const target = task === 'eslint'
+        ? 'lint'
+        : task
+      const name = `${task}:${app}`
+      names.push(name)
+      assert(local[target], `${app} 缺少 ${target}`)
+      assert.equal(root[name], `pnpm --filter @about-me/${app} run ${target}`)
     }
   }
+  assert.deepEqual(Object.keys(root).sort(), names.sort())
 })

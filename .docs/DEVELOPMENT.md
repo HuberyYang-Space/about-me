@@ -1,6 +1,6 @@
 # 本地开发
 
-从根目录执行 `pnpm install --frozen-lockfile`。首次启动使用 `pnpm dev`，或从应用目录运行 `pnpm dev`。端口冲突时先确认监听进程归属。三个应用分别使用 5173、5174、5175，预览端口为 4173、4174、4175。
+从根目录执行 `pnpm install --frozen-lockfile`。在根目录运行 `pnpm run dev:html`、`pnpm run dev:react` 或 `pnpm run dev:vue3`，也可从应用目录运行 `pnpm dev`。端口冲突时先确认监听进程归属。三个应用分别使用 5173、5174、5175，预览端口为 4173、4174、4175。
 
 [公共 ESLint 配置](../tooling/eslint/base.mjs)由各应用扩展。HTML 处理静态模板和 SCSS，React 启用 Hooks，Vue 启用 SFC 和 UnoCSS。测试使用 Node 内置运行器。编辑器推荐 ESLint 和 Vue Official。应用和根配置分别检查各自的范围。
 

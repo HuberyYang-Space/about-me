@@ -1,25 +1,24 @@
 # 命令表
 
-根目录 `pnpm help` 可能命中包管理器内置帮助。使用 `pnpm run help` 查看项目完整指令。下列命令用 `pnpm run` 调用，单站后缀可替换为 html、react、vue3。
+在根目录执行 `pnpm run <命令>`。单站命令直接调用对应应用的脚本。
 
-| 任务           | 根目录               | 单站示例                       | 应用目录             |
-| -------------- | -------------------- | ------------------------------ | -------------------- |
-| 开发           | dev                  | dev:html                       | dev                  |
-| 构建与预览     | build、preview       | build:react、preview:react     | build、preview       |
-| 规则与修复     | lint、lint:fix       | lint:vue3、lint:fix:vue3       | lint、lint:fix       |
-| 排版与只读检查 | format、format:check | format:html、format:check:html | format、format:check |
-| 类型           | typecheck            | typecheck:react                | typecheck            |
-| 静态综合检查   | check                | check:vue3                     | check                |
-| 构建及测试     | test                 | test:html                      | test                 |
-| 已构建产物冒烟 | test:smoke           | test:smoke:html                | test:smoke           |
-| 性能           | test:perf            | test:perf:react                | test:perf            |
-| 综合验收       | verify               | verify:vue3                    | verify               |
-| 清理生成目录   | clean                | clean:html                     | clean                |
-| 发布           | deploy、deploy:all   | deploy:react                   | deploy               |
-| 线上验收       | deploy:verify        | deploy:verify:html             | deploy:verify        |
-| 回滚           | 仅单站               | rollback:react 28-1            | rollback 28-1        |
+| 操作     | HTML           | React           | Vue3           |
+| -------- | -------------- | --------------- | -------------- |
+| 启动     | dev:html       | dev:react       | dev:vue3       |
+| 构建     | build:html     | build:react     | build:vue3     |
+| 测试     | test:html      | test:react      | test:vue3      |
+| 类型检查 | typecheck:html | typecheck:react | typecheck:vue3 |
+| ESLint   | eslint:html    | eslint:react    | eslint:vue3    |
+| 发布     | deploy:html    | deploy:react    | deploy:vue3    |
 
-- 增量用 build:affected、test:affected、verify:affected。本地默认比较 origin/main 和工作区，包含未跟踪文件，可指定 BASE_SHA。缺失基线时按全量处理。
-- 公共包用 lint:packages、typecheck:packages、test:packages。test:integration 对三个已构建站点运行。test:deploy 只用本地临时目录。
-- deps:check、deps:outdated 检查版本规范和上游更新。cz 用于交互式提交。commitlint 接受提交说明文件路径。
-- deploy:plan 预估本地影响范围，deploy:status 查看最近 Actions 记录。发布和回滚均通过 GitHub CLI 调用远端 main，详见[发布流程](DEPLOY.md)。
+| 全仓命令   | 用途                                                 |
+| ---------- | ---------------------------------------------------- |
+| build      | 构建三端                                             |
+| test       | 公共包、发布演练、三端构建和首页测试、跨端集成测试   |
+| eslint     | 检查公共代码和三端代码，零警告                       |
+| eslint:fix | 自动修复及格式化                                     |
+| typecheck  | 检查三端和公共包                                     |
+| verify     | 检查依赖、ESLint、类型，运行 test 并串行测量三端性能 |
+| prepare    | 安装依赖时初始化 Husky                               |
+
+在应用目录用 `pnpm run lint` 检查代码。预览和性能测试使用已有 dist，先运行 `pnpm run build`，再运行 `pnpm run preview` 或 `pnpm run test:perf`。单端完整验证使用 `pnpm run verify`，清理使用 `pnpm run clean`。发布前查阅[发布流程](DEPLOY.md)。
