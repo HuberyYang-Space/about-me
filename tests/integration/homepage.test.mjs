@@ -195,7 +195,13 @@ async function checkSiteLinks(page, browser) {
     viewport: { width: 320, height: 568 },
   })
   try {
-    await context.route('https://**', route => route.fulfill({ body: 'ok' }))
+    const intercepted = []
+    // Playwright 会给 https://** 补上尾斜杠，漏掉带路径的 GitHub 个人页。
+    await context.route(/^https:\/\//, (route) => {
+      if (route.request().isNavigationRequest())
+        intercepted.push(route.request().url())
+      return route.fulfill({ body: 'ok' })
+    })
     const mobile = await context.newPage()
     mobile.setDefaultTimeout(3000)
     await mobile.goto(page.url())
@@ -230,11 +236,13 @@ async function checkSiteLinks(page, browser) {
     await sites.last().tap()
     assert.equal(await bubble.textContent(), 'JS 判等')
     assert.equal(context.pages().length, 1)
+    assert.deepEqual(intercepted, [], '首次轻触只应显示站点提示')
     const [opened] = await Promise.all([
       mobile.waitForEvent('popup'),
       bubble.tap(),
     ])
     await opened.waitForURL(siteLinks.at(-1).url)
+    assert.deepEqual(intercepted, [siteLinks.at(-1).url], '应只拦截一次站点跳转')
     await opened.close()
     // 隔离连续弹窗，避免前一个站点弹窗影响社交链接的单次轻触检查。
     const socialPage = await context.newPage()
@@ -245,6 +253,7 @@ async function checkSiteLinks(page, browser) {
       socialPage.locator('.social-buttons-container a').first().tap(),
     ])
     await social.waitForURL(socialLinks[0].url)
+    assert.deepEqual(intercepted, [siteLinks.at(-1).url, socialLinks[0].url], '应只新增一次社交跳转')
   }
   finally {
     await context.close()
