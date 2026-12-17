@@ -42,21 +42,53 @@ test('三端资料、原生入口、资源和快速折返保持一致', async (t
       const transforms = () => layers.evaluateAll(nodes => nodes.map(node => getComputedStyle(node).transform))
       const before = await transforms()
       await card.hover()
-      await page.waitForTimeout(850)
+      await checkButtonLift(page, true)
       assert.notDeepEqual(await transforms(), before)
       await checkButtonMotion(page)
+      await page.mouse.move(980, 10)
+      await checkButtonLift(page, false)
+      await card.hover()
+      await page.waitForTimeout(150)
       await page.mouse.move(980, 10)
       await page.waitForTimeout(150)
       await card.hover()
       await page.mouse.move(980, 10)
       await page.waitForTimeout(2250)
       assert.deepEqual(await transforms(), before)
+      assert(await page.locator('.bottom a').evaluateAll(links => links.every(link => getComputedStyle(link).transform === 'none')))
       await checkSiteLinks(page, browser)
       await checkShortViewport(page)
       assert.deepEqual(errors, [])
     })
   }
 })
+
+async function checkButtonLift(page, entering) {
+  const { delays, positions } = await page.locator('.bottom a').evaluateAll(async (links) => {
+    const lifts = links.map(link => link.getAnimations().find(a => a.transitionProperty === 'transform'))
+    const delays = lifts.map(a => Math.round(a?.effect.getTiming().delay))
+    await Promise.all(lifts.map(a => a?.finished))
+    return {
+      delays,
+      positions: links.map(link => new DOMMatrix(getComputedStyle(link).transform).m42),
+    }
+  })
+  // 上排中间两颗同步，下排由正中一颗起步。退场从外侧开始。
+  const outward = [4, 7].flatMap(count =>
+    Array.from({ length: count }, (_, i) => Math.abs(i - (count - 1) / 2) * 136))
+  assert.deepEqual(delays, entering
+    ? outward
+    : outward.map(delay => 408 - delay))
+  assert(positions.every(position => position === (entering
+    ? -10
+    : 0)))
+  if (entering) {
+    assert(await page.locator('.bottom i').evaluateAll(icons => icons.every((icon) => {
+      const b = icon.getBoundingClientRect()
+      return icon.parentElement.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2))
+    })), '抬起后每个图标中心仍应命中对应链接')
+  }
+}
 
 async function checkButtonMotion(page) {
   for (const selector of ['.social-buttons-container', '.site-links']) {
@@ -138,6 +170,7 @@ async function checkSiteLinks(page, browser) {
   const forest = links.nth(1)
   await forest.hover()
   await tip.waitFor()
+  assert.equal(await forest.evaluate(link => getComputedStyle(link).transform), 'none')
   assert.equal(await tip.textContent(), '前端森林')
   const icon = await forest.boundingBox()
   const label = await tip.boundingBox()
@@ -155,15 +188,16 @@ async function checkSiteLinks(page, browser) {
   await page.keyboard.press('Shift+Tab')
   await tip.waitFor({ state: 'hidden' })
 
-  const mobile = await browser.newPage({
+  const context = await browser.newContext({
     hasTouch: true,
     isMobile: true,
     reducedMotion: 'reduce',
     viewport: { width: 320, height: 568 },
   })
   try {
+    await context.route('https://**', route => route.fulfill({ body: 'ok' }))
+    const mobile = await context.newPage()
     mobile.setDefaultTimeout(3000)
-    await mobile.context().route('https://**', route => route.fulfill({ body: 'ok' }))
     await mobile.goto(page.url())
     const sites = mobile.locator('.site-links a')
     await sites.last().waitFor()
@@ -195,20 +229,24 @@ async function checkSiteLinks(page, browser) {
     assert.equal(await bubble.count(), 0)
     await sites.last().tap()
     assert.equal(await bubble.textContent(), 'JS 判等')
-    assert.equal(mobile.context().pages().length, 1)
+    assert.equal(context.pages().length, 1)
     const [opened] = await Promise.all([
       mobile.waitForEvent('popup'),
       bubble.tap(),
     ])
     await opened.waitForURL(siteLinks.at(-1).url)
     await opened.close()
+    // 隔离连续弹窗，避免前一个站点弹窗影响社交链接的单次轻触检查。
+    const socialPage = await context.newPage()
+    socialPage.setDefaultTimeout(3000)
+    await socialPage.goto(page.url())
     const [social] = await Promise.all([
-      mobile.waitForEvent('popup'),
-      mobile.locator('.social-buttons-container a').first().tap(),
+      socialPage.waitForEvent('popup'),
+      socialPage.locator('.social-buttons-container a').first().tap(),
     ])
     await social.waitForURL(socialLinks[0].url)
   }
   finally {
-    await mobile.context().close()
+    await context.close()
   }
 }

@@ -21,16 +21,49 @@
   }
 
   .bottom > div {
-    transition: transform 0.52s cubic-bezier(0.21, 0.76, 0.18, 1);
+    transition: transform 0.5s ease-in-out;
   }
 
   .info_card:hover .bottom > div {
     --tip-scale: 0.86;
-    transform: translate3d(-5px, 1px, 30px);
+    transform: translate3d(-2px, 0, 9px);
   }
 
-  .info_card:hover .site-links {
-    transition-delay: 50ms;
+  /* 两排分别从中心向外展开，偶数排的中心在两个按钮之间。 */
+  .bottom a {
+    transform-style: preserve-3d;
+    --outward: 0ms;
+    transition: transform 490ms cubic-bezier(0.35, 0.05, 0.2, 1) calc(408ms - var(--outward));
+  }
+
+  .social-buttons-container a {
+    --outward: 68ms;
+  }
+
+  .social-buttons-container a:is(:first-child, :last-child) {
+    --outward: 204ms;
+  }
+
+  .site-links a:is(:nth-child(3), :nth-last-child(3)) {
+    --outward: 136ms;
+  }
+
+  .site-links a:is(:nth-child(2), :nth-last-child(2)) {
+    --outward: 272ms;
+  }
+
+  .site-links a:is(:first-child, :last-child) {
+    --outward: 408ms;
+  }
+
+  /* 命中区随按钮一起抬升，镜片保留独立的指针反馈。 */
+  .info_card:hover .bottom a {
+    transform: translate3d(-3px, -10px, 23px) scale(1.045);
+    transition-delay: var(--outward);
+  }
+
+  .info_card:hover .bottom > div::before {
+    translate: calc(-50% - 3px) calc(-50% - 10px) 23px;
   }
 }
 
