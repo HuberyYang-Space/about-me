@@ -237,6 +237,23 @@ async function background(browser, url) {
   const page = await browser.newPage({
     viewport: { width: 667, height: 375 },
   })
+  await page.addInitScript(() => {
+    const prototype = CanvasRenderingContext2D.prototype
+    const fill = prototype.fillText
+    let count = 0
+    window.draws = []
+    prototype.fillText = function (...args) {
+      count++
+      fill.apply(this, args)
+    }
+    function sample() {
+      if (count)
+        window.draws.push(count)
+      count = 0
+      requestAnimationFrame(sample)
+    }
+    requestAnimationFrame(sample)
+  })
   await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', {
     value: {
       async writeText() {},
@@ -254,6 +271,8 @@ async function background(browser, url) {
   await page.waitForTimeout(500)
   assert(await node.evaluate(el => el === document.querySelector('canvas') && el.isConnected))
   assert((await snapshot()) !== before, '字符背景应持续绘制')
+  const [initial, ...updates] = await page.evaluate(() => window.draws)
+  assert(updates.length > 0 && updates.every(n => n <= initial), '背景每帧最多绘制一次完整网格')
   assert.deepEqual(await canvas.boundingBox(), { x: 0, y: 0, width: 667, height: 375 })
   await page.close()
 }

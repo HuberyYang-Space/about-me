@@ -92,9 +92,7 @@
 
   /* 同排共用位置和宽度，连续划过时只淡入站名，底板不闪断。 */
   .bottom .is-switching:has(.is-open) span {
-    transition:
-      left 0.26s cubic-bezier(0.18, 0.8, 0.24, 1),
-      width 0.19s ease-out;
+    transition: none;
   }
 
   .bottom .is-switching .is-open b {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 
 const defaultGlitchColors: string[] = ['#2b4539', '#61dca3', '#61b3dc']
 
@@ -120,57 +120,66 @@ function LetterGlitch({
   smooth = true,
 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
-  const animationRef = useRef<number | null>(null)
-  const lettersRef = useRef<
-    {
-      char: string
-      color: string
-      targetColor: string
-      colorProgress: number
-    }[]
-  >([])
-  const gridRef = useRef({ columns: 0, rows: 0 })
-  const contextRef = useRef<CanvasRenderingContext2D | null>(null)
-  const [initialTime] = useState(() => Date.now())
-  const lastGlitchTimeRef = useRef(initialTime)
 
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas)
+    const ctx = canvas?.getContext('2d')
+    if (!canvas || !ctx)
       return
 
-    contextRef.current = canvas.getContext('2d')
+    let animation: number
+    let lastUpdate: number
+    let columns = 0
+    let rows = 0
+    let dpr = 1
+    let partial = false
+    const changed = new Set<number>()
+    const getRandomColor = () => glitchColors[Math.floor(Math.random() * glitchColors.length)]
+    const createLetter = () => ({
+      char: getRandomChar(),
+      color: getRandomColor(),
+      targetColor: getRandomColor(),
+      tinted: false,
+    })
+    let letters: ReturnType<typeof createLetter>[] = []
 
-    const getRandomColor = () => {
-      return glitchColors[Math.floor(Math.random() * glitchColors.length)]
+    const drawLetter = (index: number) => {
+      const x = (index % columns) * charWidth
+      const y = Math.floor(index / columns) * charHeight
+      const letter = letters[index]
+      ctx.fillStyle = letter.color
+      ctx.fillText(letter.char, x, y)
     }
 
-    const initializeLetters = (columns: number, rows: number) => {
-      gridRef.current = { columns, rows }
-      const totalLetters = columns * rows
-      lettersRef.current = Array.from({ length: totalLetters }, () => ({
-        char: getRandomChar(),
-        color: getRandomColor(),
-        targetColor: getRandomColor(),
-        colorProgress: 1,
-      }))
+    const clearGrid = () => ctx.clearRect(0, 0, columns * charWidth, rows * charHeight)
+    const drawAll = () => {
+      clearGrid()
+      for (let i = 0; i < letters.length; i++)
+        drawLetter(i)
     }
 
-    const drawLetters = () => {
-      if (!contextRef.current || lettersRef.current.length === 0)
-        return
-      const ctx = contextRef.current
-      const { width, height } = canvas.getBoundingClientRect()
-      ctx.clearRect(0, 0, width, height)
-      ctx.font = `${fontSize}px monospace`
-      ctx.textBaseline = 'top'
-
-      lettersRef.current.forEach((letter, index) => {
-        const x = (index % gridRef.current.columns) * charWidth
-        const y = Math.floor(index / gridRef.current.columns) * charHeight
-        ctx.fillStyle = letter.color
-        ctx.fillText(letter.char, x, y)
-      })
+    const drawChanges = () => {
+      // 抗锯齿笔画可能越过字形边界，裁剪后按原顺序补绘左右相邻字符。
+      const repaint = new Set<number>()
+      ctx.save()
+      ctx.beginPath()
+      for (const index of changed) {
+        const col = index % columns
+        const y = Math.floor(index / columns) * charHeight
+        const left = Math.floor((col * charWidth - 1) * dpr)
+        const right = Math.ceil(((col + 1) * charWidth + 1) * dpr)
+        ctx.rect(left / dpr, y, (right - left) / dpr, charHeight)
+        if (col > 0)
+          repaint.add(index - 1)
+        repaint.add(index)
+        if (col < columns - 1)
+          repaint.add(index + 1)
+      }
+      ctx.clip()
+      clearGrid()
+      for (const index of [...repaint].sort((a, b) => a - b))
+        drawLetter(index)
+      ctx.restore()
     }
 
     const resizeCanvas = () => {
@@ -178,7 +187,7 @@ function LetterGlitch({
       if (!parent)
         return
 
-      const dpr = window.devicePixelRatio || 1
+      dpr = window.devicePixelRatio || 1
       const rect = parent.getBoundingClientRect()
 
       canvas.width = rect.width * dpr
@@ -187,101 +196,83 @@ function LetterGlitch({
       canvas.style.width = `${rect.width}px`
       canvas.style.height = `${rect.height}px`
 
-      if (contextRef.current) {
-        contextRef.current.setTransform(dpr, 0, 0, dpr, 0, 0)
-      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      ctx.font = `${fontSize}px monospace`
+      ctx.textBaseline = 'top'
 
-      const { columns, rows } = calculateGrid(rect.width, rect.height)
-      initializeLetters(columns, rows)
-      drawLetters()
+      // 分数像素边界或字体越过格线时，局部清除可能残留笔画。
+      partial = Number.isInteger(charHeight * dpr)
+        && lettersAndSymbols.every((char) => {
+          const m = ctx.measureText(char)
+          return m.actualBoundingBoxLeft <= 0 && m.actualBoundingBoxRight <= charWidth
+            && m.actualBoundingBoxAscent <= 0 && m.actualBoundingBoxDescent <= charHeight
+        })
+      const grid = calculateGrid(rect.width, rect.height)
+      columns = grid.columns
+      rows = grid.rows
+      letters = Array.from({ length: columns * rows }, createLetter)
+      drawAll()
+      lastUpdate = Date.now()
     }
 
     const updateLetters = () => {
-      if (lettersRef.current.length === 0)
+      if (!letters.length)
         return
-
-      const updateCount = Math.max(1, Math.floor(lettersRef.current.length * 0.05))
-
-      for (let i = 0; i < updateCount; i++) {
-        const index = Math.floor(Math.random() * lettersRef.current.length)
-        if (!lettersRef.current[index])
-          continue
-
-        lettersRef.current[index].char = getRandomChar()
-        lettersRef.current[index].targetColor = getRandomColor()
-
-        if (!smooth) {
-          lettersRef.current[index].color = lettersRef.current[index].targetColor
-          lettersRef.current[index].colorProgress = 1
-        }
-        else {
-          lettersRef.current[index].colorProgress = 0
-        }
+      changed.clear()
+      const count = Math.max(1, Math.floor(letters.length * 0.05))
+      for (let i = 0; i < count; i++) {
+        const index = Math.floor(Math.random() * letters.length)
+        const letter = letters[index]
+        letter.char = getRandomChar()
+        letter.targetColor = getRandomColor()
+        changed.add(index)
       }
-    }
 
-    const handleSmoothTransitions = () => {
-      let needsRedraw = false
-      lettersRef.current.forEach((letter) => {
-        if (letter.colorProgress < 1) {
-          letter.colorProgress += 0.05
-          if (letter.colorProgress > 1)
-            letter.colorProgress = 1
-
-          const startRgb = hexToRgb(letter.color)
-          const endRgb = hexToRgb(letter.targetColor)
-          if (startRgb && endRgb) {
-            letter.color = interpolateColor(
-              startRgb,
-              endRgb,
-              letter.colorProgress,
-            )
-            needsRedraw = true
+      for (const index of changed) {
+        const letter = letters[index]
+        if (!smooth) {
+          letter.color = letter.targetColor
+        }
+        else if (!letter.tinted) {
+          // 保持原版实际显示的初次 5% 混色，此后只更换字符。
+          const start = hexToRgb(letter.color)
+          const end = hexToRgb(letter.targetColor)
+          if (start && end) {
+            letter.color = interpolateColor(start, end, 0.05)
+            letter.tinted = true
           }
         }
-      })
-
-      if (needsRedraw) {
-        drawLetters()
       }
+      if (partial)
+        drawChanges()
+      else
+        drawAll()
     }
 
     const animate = () => {
       const now = Date.now()
-      if (now - lastGlitchTimeRef.current >= glitchSpeed) {
+      if (now - lastUpdate >= glitchSpeed) {
         updateLetters()
-        drawLetters()
-        lastGlitchTimeRef.current = now
+        lastUpdate = now
       }
-
-      if (smooth) {
-        handleSmoothTransitions()
-      }
-
-      animationRef.current = requestAnimationFrame(animate)
+      animation = requestAnimationFrame(animate)
     }
 
     resizeCanvas()
-    animate()
+    animation = requestAnimationFrame(animate)
 
     let resizeTimeout: ReturnType<typeof setTimeout> | undefined
 
     const handleResize = () => {
       clearTimeout(resizeTimeout)
-      resizeTimeout = setTimeout(() => {
-        if (animationRef.current !== null)
-          cancelAnimationFrame(animationRef.current)
-        resizeCanvas()
-        animate()
-      }, 100)
+      resizeTimeout = setTimeout(resizeCanvas, 100)
     }
 
     window.addEventListener('resize', handleResize)
 
     return () => {
       clearTimeout(resizeTimeout)
-      if (animationRef.current !== null)
-        cancelAnimationFrame(animationRef.current)
+      cancelAnimationFrame(animation)
       window.removeEventListener('resize', handleResize)
     }
   }, [glitchColors, glitchSpeed, smooth])

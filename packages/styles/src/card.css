@@ -258,36 +258,50 @@
   display: grid;
   place-items: center;
   box-sizing: content-box;
-  width: var(--label-width, max-content);
+  width: max-content;
   top: calc(100% + 10px);
-  left: calc(var(--center) - var(--index, 0) * var(--pitch));
   transform-origin: top center;
-  transform: translate3d(-50%, -4px, 5px) scale(calc(var(--tip-scale, 1) * 0.86));
+  transform: translate3d(0, -4px, 5px) scale(calc(var(--tip-scale, 1) * 0.86));
   visibility: hidden;
   opacity: 0;
   pointer-events: none;
   white-space: nowrap;
   border-radius: 16px;
   padding: 7px 12px;
-  background: linear-gradient(#c5ffed, #90f7cf);
   color: #073f31;
-  border: 1px solid #edffffdb;
+  border: 1px solid transparent;
   font:
     550 13px/16px system-ui,
     sans-serif;
+}
+
+/* 仅底板横向缩放，保持站名和箭头的字形不变。 */
+.bottom span::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  border: 1px solid #edffffdb;
+  background: linear-gradient(#c5ffed, #90f7cf);
   box-shadow:
     0 5px 12px -3px #073c3670,
     inset 0 -2px #00b68128;
 }
 
 /* 让图标和气泡之间的间隙仍命中原链接。 */
-.bottom a:hover::before {
+.bottom a::before {
   content: '';
   position: absolute;
   inset: 80% 0 -12px;
+  pointer-events: none;
 }
 
-.bottom :where(.site-links.above, .social-buttons-container:not(.below)) a:hover::before {
+.bottom a:hover::before {
+  pointer-events: auto;
+}
+
+.bottom :where(.site-links.above, .social-buttons-container:not(.below)) a::before {
   inset: -12px 0 80%;
 }
 
@@ -319,7 +333,7 @@
   top: auto;
   bottom: calc(100% + 10px);
   transform-origin: bottom center;
-  transform: translate3d(-50%, 4px, 5px) scale(calc(var(--tip-scale, 1) * 0.86));
+  transform: translate3d(0, 4px, 5px) scale(calc(var(--tip-scale, 1) * 0.86));
 }
 
 .bottom :where(.site-links.above, .social-buttons-container:not(.below)) span::before {
@@ -332,7 +346,7 @@
   pointer-events: auto;
   visibility: visible;
   opacity: 1;
-  transform: translate3d(-50%, 0, 5px) scale(var(--tip-scale, 1));
+  transform: translate3d(0, 0, 5px) scale(var(--tip-scale, 1));
 }
 
 @media (scripting: none) {
@@ -340,7 +354,7 @@
     pointer-events: auto;
     visibility: visible;
     opacity: 1;
-    transform: translate3d(-50%, 0, 5px) scale(var(--tip-scale, 1));
+    transform: translate3d(0, 0, 5px) scale(var(--tip-scale, 1));
   }
 }
 

@@ -92,6 +92,29 @@ async function checkButtonMotion(page) {
     await second.hover()
     await settle()
     assert.equal(await position(), start)
+    // 在同一帧中断横移，排除测试机帧率对位置差的影响。
+    await page.mouse.move(last.x + last.width / 2, last.y + last.height / 2)
+    const exit = await row.evaluate((el) => {
+      const tip = el.querySelector('.is-open span')
+      const center = () => {
+        const box = tip.getBoundingClientRect()
+        return box.x + box.width / 2
+      }
+      const before = center()
+      const hidden = [
+        ...el.querySelectorAll('a:not(.is-open) span'),
+      ].flatMap(node => node.getAnimations())
+      el.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }))
+      const after = center()
+      el.firstElementChild.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }))
+      return {
+        distance: Math.max(Math.abs(after - before), Math.abs(center() - after)),
+        hidden: hidden.length,
+      }
+    })
+    assert(exit.distance < 2, '中途离开不应让气泡跳到终点')
+    assert.equal(exit.hidden, 0, '隐藏气泡不应参与横移动画')
+    await second.hover()
     await page.keyboard.press('Escape')
     await row.locator('span:visible').first().waitFor({ state: 'hidden' })
   }
