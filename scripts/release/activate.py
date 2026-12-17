@@ -93,7 +93,11 @@ def activate(root, app, dist):
         print(f"{app} 首页验收通过，current -> {target.name}")
 
 
-if __name__ == "__main__":
+def main():
     target = sys.argv[1]
     for app in sites if target == "all" else [target]:
         activate(Path(sites[app][0]), app, Path("apps") / app / "dist")
+
+
+if __name__ == "__main__":
+    main()

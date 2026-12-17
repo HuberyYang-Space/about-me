@@ -46,9 +46,21 @@ class ReleaseCases:
 
     def test_identical_keeps_previous(self):
         self.publish("new")
+        self.check.reset_mock()
         self.publish("new")
+        self.check.assert_called_once_with(self.dist, self.app)
+        self.check.side_effect = OSError("public")
+        with self.assertRaisesRegex(OSError, "public"):
+            self.publish("new")
         self.assert_live("b", "new")
         self.assertIn(">old<", (self.root / "a/site/index.html").read_text())
+
+    def test_reject_slot_symlink(self):
+        (self.root / "b").symlink_to(self.root / "a")
+        with self.assertRaises(ValueError):
+            self.publish("new")
+        self.check.assert_not_called()
+        self.assert_live("a", "old")
 
     def test_public_failure(self):
         self.publish("new")

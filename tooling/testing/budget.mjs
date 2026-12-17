@@ -10,6 +10,21 @@ const style = /\.css$/
 const script = /\.js$/
 const all = /./
 
+// 在浏览器中执行。既要有实际展示的头像，也要计入同一资源带不同查询参数的重复下载。
+export function avatarTraffic(img) {
+  const src = new URL(img.currentSrc)
+  const entries = performance.getEntriesByType('resource').filter((entry) => {
+    const url = new URL(entry.name)
+    return url.origin === src.origin && url.pathname === src.pathname
+  })
+  if (!entries.some(entry => entry.name === img.currentSrc))
+    throw new Error('未记录到当前头像的请求')
+  return {
+    requests: entries.length,
+    transfer: entries.reduce((sum, entry) => sum + entry.transferSize, 0),
+  }
+}
+
 export function checkBudget(app) {
   const files = readdirSync('dist', { recursive: true }).filter(f => statSync(`dist/${f}`).isFile())
   const entries = files.filter(f => !f.endsWith('.gz') && !f.startsWith('licenses/')).map((file) => {

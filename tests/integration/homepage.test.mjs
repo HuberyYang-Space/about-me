@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 import { siteLinks, socialLinks, userInfo, versions } from '../../packages/profile/src/index.ts'
+import { avatarTraffic } from '../../tooling/testing/budget.mjs'
 
 test('三端资料、原生入口、资源和快速折返保持一致', async (t) => {
   const browser = await chromium.launch({ channel: 'chrome', chromiumSandbox: true })
@@ -36,7 +37,7 @@ test('三端资料、原生入口、资源和快速折返保持一致', async (t
       const sites = page.locator('.site-links a[target="_blank"][rel~="noopener"][rel~="noreferrer"]')
       assert.deepEqual(await sites.evaluateAll(links => links.map(a => [a.ariaLabel, a.href])), siteLinks.map(({ title, url }) => [title, url]))
       assert.equal(await sites.locator('svg[aria-hidden="true"]').count(), 7)
-      assert.equal(await page.evaluate(() => performance.getEntriesByType('resource').filter(r => r.name.includes('avatar')).length), 1)
+      assert.equal((await page.locator('.avatar').evaluate(avatarTraffic)).requests, 1)
       const card = page.locator('.info_card')
       const layers = page.locator('.circle')
       const transforms = () => layers.evaluateAll(nodes => nodes.map(node => getComputedStyle(node).transform))
@@ -47,21 +48,36 @@ test('三端资料、原生入口、资源和快速折返保持一致', async (t
       await checkButtonMotion(page)
       await page.mouse.move(980, 10)
       await checkButtonLift(page, false)
+      await settle(card)
       await card.hover()
-      await page.waitForTimeout(150)
+      await waitForMotion(page, '.logo .circle')
       await page.mouse.move(980, 10)
-      await page.waitForTimeout(150)
+      await waitForMotion(page, '.site-links a')
       await card.hover()
       await page.mouse.move(980, 10)
-      await page.waitForTimeout(2250)
+      await settle(card)
       assert.deepEqual(await transforms(), before)
       assert(await page.locator('.bottom a').evaluateAll(links => links.every(link => getComputedStyle(link).transform === 'none')))
-      await checkSiteLinks(page, browser)
-      await checkShortViewport(page)
+      await checkSiteLinks(page)
+      await checkTouchLinks(browser, page.url())
+      for (const mode of ['no-preference', 'reduce'])
+        await checkShortViewport(page, mode)
       assert.deepEqual(errors, [])
     })
   }
 })
+
+async function settle(locator) {
+  await locator.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished)))
+}
+
+async function waitForMotion(page, selector) {
+  await page.waitForFunction(selector => Array.from(document.querySelectorAll(selector)).some(el =>
+    el.getAnimations().some((animation) => {
+      const { progress } = animation.effect.getComputedTiming()
+      return animation.transitionProperty === 'transform' && progress > 0 && progress < 1
+    })), selector)
+}
 
 async function checkButtonLift(page, entering) {
   const { delays, positions } = await page.locator('.bottom a').evaluateAll(async (links) => {
@@ -97,8 +113,7 @@ async function checkButtonMotion(page) {
     const second = links.nth(1)
     await second.hover()
     await second.locator('span').waitFor({ state: 'visible', timeout: 1500 })
-    const settle = () => row.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished)))
-    await settle()
+    await settle(row)
     const tip = await second.locator('span').boundingBox()
     const button = await second.boundingBox()
     assert(Math.abs(tip.x + tip.width / 2 - button.x - button.width / 2) < 8, '气泡应对准按钮中心')
@@ -114,55 +129,98 @@ async function checkButtonMotion(page) {
     const pitch = await second.evaluate(el => el.offsetWidth)
     const start = await position()
     assert(Math.abs(start - pitch * 1.5) < 1)
-    const last = await links.last().boundingBox()
-    await page.mouse.move(last.x + last.width / 2, last.y + last.height / 2, { steps: 9 })
-    const moving = await position()
     const end = pitch * (await links.count() - 0.5)
-    assert(moving > start && moving < end, '下缘应经过中间位置')
-    const opacity = await row.locator('.is-open span').evaluate(el => getComputedStyle(el).opacity)
-    assert.equal(opacity, '1', '快速横扫时气泡底板应保持可见')
+    await checkSweep(page, row, start, end)
+    assert.equal(await position(), end)
     await second.hover()
-    await settle()
+    await settle(row)
     assert.equal(await position(), start)
-    // 在同一帧中断横移，排除测试机帧率对位置差的影响。
-    await page.mouse.move(last.x + last.width / 2, last.y + last.height / 2)
-    const exit = await row.evaluate((el) => {
-      const tip = el.querySelector('.is-open span')
-      const center = () => {
-        const box = tip.getBoundingClientRect()
-        return box.x + box.width / 2
-      }
-      const before = center()
-      const hidden = [
-        ...el.querySelectorAll('a:not(.is-open) span'),
-      ].flatMap(node => node.getAnimations())
-      el.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }))
-      const after = center()
-      el.firstElementChild.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }))
-      return {
-        distance: Math.max(Math.abs(after - before), Math.abs(center() - after)),
-        hidden: hidden.length,
-      }
-    })
-    assert(exit.distance < 2, '中途离开不应让气泡跳到终点')
-    assert.equal(exit.hidden, 0, '隐藏气泡不应参与横移动画')
+    await checkInterruption(row)
     await second.hover()
     await page.keyboard.press('Escape')
     await row.locator('span:visible').first().waitFor({ state: 'hidden' })
   }
 }
 
-async function checkShortViewport(page) {
+async function checkSweep(page, row, start, end) {
+  const last = row.locator('a').last()
+  const box = await last.boundingBox()
+  // 在进入末项时立即采样，测试进程即使晚于动效结束才读取也能看到中间帧。
+  await last.evaluate((link) => {
+    link.frames = []
+    link.addEventListener('pointerenter', () => {
+      const tip = link.querySelector('span')
+      function sample() {
+        const base = getComputedStyle(link.parentElement, '::before')
+        const { translate, opacity } = getComputedStyle(tip)
+        link.frames.push({
+          base: new DOMMatrix(base.transform).m41,
+          baseOpacity: base.opacity,
+          offset: Number.parseFloat(translate) || 0,
+          opacity,
+        })
+        if (tip.getAnimations().length)
+          requestAnimationFrame(sample)
+      }
+      sample()
+    }, { once: true })
+  })
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 9 })
+  await settle(row)
+  const frames = await last.evaluate(link => link.frames)
+  assert(frames.some(f => f.base > start && f.base < end), '下缘应经过中间位置')
+  assert(frames.every(f => f.baseOpacity === '1'), '快速横扫时下缘应保持可见')
+  assert(frames.some(f => f.offset > frames[0].offset && f.offset < 0), '气泡应经过中间位置')
+  assert(frames.every(f => f.opacity === '1'), '快速横扫时气泡底板应保持可见')
+}
+
+async function checkInterruption(row) {
+  // 在气泡横移途中，同一帧内检查离开和重入是否跳位。
+  const exit = await row.evaluate(async (el) => {
+    el.lastElementChild.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }))
+    const tip = el.querySelector('.is-open span')
+    const center = () => {
+      const box = tip.getBoundingClientRect()
+      return box.x + box.width / 2
+    }
+    const from = center()
+    while (tip.getAnimations().length && center() === from)
+      await new Promise(requestAnimationFrame)
+    const before = center()
+    const moving = before > from && Number.parseFloat(getComputedStyle(tip).translate) < 0
+    const hidden = [
+      ...el.querySelectorAll('a:not(.is-open) span'),
+    ].flatMap(node => node.getAnimations())
+    el.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }))
+    const after = center()
+    el.firstElementChild.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }))
+    return {
+      moving,
+      distance: Math.max(Math.abs(after - before), Math.abs(center() - after)),
+      hidden: hidden.length,
+    }
+  })
+  assert(exit.moving, '离开时气泡应仍在横移')
+  assert(exit.distance < 2, '中途离开不应让气泡跳到终点')
+  assert.equal(exit.hidden, 0, '隐藏气泡不应参与横移动画')
+}
+
+async function checkShortViewport(page, reducedMotion) {
+  await page.mouse.move(0, 0)
+  await page.emulateMedia({ reducedMotion })
   await page.setViewportSize({ width: 320, height: 568 })
   const last = page.locator('.site-links a').last()
   await last.evaluate(el => window.scrollBy(0, el.getBoundingClientRect().bottom - innerHeight + 1))
   const box = await last.boundingBox()
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-  const tip = await last.locator('span').boundingBox()
-  assert(tip && tip.y + tip.height <= 568, '下方空间不足时气泡仍应完整显示')
+  const label = last.locator('span')
+  await label.waitFor({ state: 'visible' })
+  await settle(last)
+  const tip = await label.boundingBox()
+  assert(tip && tip.y >= 0 && tip.y + tip.height <= 568, `${reducedMotion} 下气泡应完整显示`)
 }
 
-async function checkSiteLinks(page, browser) {
+async function checkSiteLinks(page) {
   const links = page.locator('.site-links a')
   const tip = page.locator('.site-links span:visible')
   assert.equal(await tip.count(), 0)
@@ -187,7 +245,9 @@ async function checkSiteLinks(page, browser) {
   assert.equal(await tip.textContent(), '博客')
   await page.keyboard.press('Shift+Tab')
   await tip.waitFor({ state: 'hidden' })
+}
 
+async function checkTouchLinks(browser, url) {
   const context = await browser.newContext({
     hasTouch: true,
     isMobile: true,
@@ -204,7 +264,7 @@ async function checkSiteLinks(page, browser) {
     })
     const mobile = await context.newPage()
     mobile.setDefaultTimeout(3000)
-    await mobile.goto(page.url())
+    await mobile.goto(url)
     const sites = mobile.locator('.site-links a')
     await sites.last().waitFor()
     await mobile.evaluate(() => document.fonts.ready)
@@ -247,7 +307,7 @@ async function checkSiteLinks(page, browser) {
     // 隔离连续弹窗，避免前一个站点弹窗影响社交链接的单次轻触检查。
     const socialPage = await context.newPage()
     socialPage.setDefaultTimeout(3000)
-    await socialPage.goto(page.url())
+    await socialPage.goto(url)
     const [social] = await Promise.all([
       socialPage.waitForEvent('popup'),
       socialPage.locator('.social-buttons-container a').first().tap(),

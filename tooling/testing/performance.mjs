@@ -6,7 +6,7 @@ import { extname } from 'node:path'
 import process from 'node:process'
 import { gzipSync } from 'node:zlib'
 import { chromium } from 'playwright-core'
-import { checkBudget } from './budget.mjs'
+import { avatarTraffic, checkBudget } from './budget.mjs'
 
 const app = process.argv[2]
 const types = {
@@ -84,18 +84,18 @@ const server = createServer((req, res) => {
 async function measure(page, url) {
   await page.goto(url)
   await page.waitForFunction(() => window.timings.avatar && window.timings.title, null, { timeout: 5000 })
-  return page.evaluate(() => {
-    const avatar = performance.getEntriesByType('resource').filter(e => e.name.includes('avatar'))
+  const traffic = await page.locator('img.avatar').evaluate(avatarTraffic)
+  assert.equal(traffic.requests, 1, '每次访问只应请求一次头像')
+  return page.evaluate((traffic) => {
     const { title, avatar: paint } = window.timings
     return {
       fcp: performance.getEntriesByName('first-contentful-paint')[0].startTime,
       title,
       avatar: paint,
       gap: Math.abs(title - paint),
-      requests: avatar.length,
-      transfer: avatar[0].transferSize,
+      ...traffic,
     }
-  })
+  }, traffic)
 }
 
 async function main() {
@@ -126,9 +126,7 @@ async function main() {
         })
         observer.observe(document, { subtree: true, childList: true })
       })
-      const cold = await measure(page, url)
-      assert.equal(cold.requests, 1)
-      samples.push(cold)
+      samples.push(await measure(page, url))
       if (!i)
         assert.equal((await measure(page, url)).transfer, 0, '热访问应复用头像')
       await page.close()
