@@ -134,8 +134,9 @@ function Profile() {
             <div className="bottom">
               <div className="social-buttons-container">
                 {socialLinks.map(({ title, Icon, size, url }) => (
-                  <a key={title} aria-label={title} title={title} href={url} target="_blank" rel="noopener noreferrer">
-                    <Icon width={size} height={size} aria-hidden="true" />
+                  <a key={title} aria-label={title} href={url} target="_blank" rel="noopener noreferrer">
+                    <i><Icon width={size} height={size} aria-hidden="true" /></i>
+                    <span aria-hidden="true"><b>{title}</b></span>
                   </a>
                 ))}
               </div>
@@ -144,8 +145,8 @@ function Profile() {
                   const Icon = siteIcons[icon]
                   return (
                     <a key={title} aria-label={title} href={url} target="_blank" rel="noopener noreferrer">
-                      <Icon width={18} height={18} aria-hidden="true" />
-                      <span aria-hidden="true">{title}</span>
+                      <i><Icon width={18} height={18} aria-hidden="true" /></i>
+                      <span aria-hidden="true"><b>{title}</b></span>
                     </a>
                   )
                 })}

@@ -32,13 +32,7 @@ function renderLink(link: typeof socialLinks[number] | typeof siteLinks[number])
   const svg = readFileSync(new URL(import.meta.resolve(`@about-me/assets/${icon}.svg`)), 'utf8')
     .replace('<svg ', `<svg width="${size}" height="${size}" aria-hidden="true" `)
   const label = escapeHTML(link.title)
-  const tooltip = social
-    ? ` title="${label}"`
-    : ''
-  const bubble = social
-    ? ''
-    : `<span aria-hidden="true">${label}</span>`
-  return `<a href="${escapeHTML(link.url)}" target="_blank" rel="noopener noreferrer" aria-label="${label}"${tooltip}>${svg}${bubble}</a>`
+  return `<a href="${escapeHTML(link.url)}" target="_blank" rel="noopener noreferrer" aria-label="${label}"><i>${svg}</i><span aria-hidden="true"><b>${label}</b></span></a>`
 }
 
 export default defineConfig({

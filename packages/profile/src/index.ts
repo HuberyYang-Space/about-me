@@ -15,7 +15,7 @@ export const contacts = [
 
 export const socialLinks = [
   {
-    title: 'github',
+    title: 'GitHub',
     icon: 1,
     size: 20,
     url: 'https://github.com/Hub-yang',
@@ -27,13 +27,13 @@ export const socialLinks = [
     url: 'https://twitter.com/mochenghualei',
   },
   {
-    title: 'bilibili',
+    title: '哔哩哔哩',
     icon: 3,
     size: 16,
     url: 'https://space.bilibili.com/278851804',
   },
   {
-    title: 'youtube',
+    title: 'YouTube',
     icon: 4,
     size: 18,
     url: 'https://www.youtube.com/@HuberyYang',

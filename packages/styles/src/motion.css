@@ -6,11 +6,6 @@
       rgba(5, 71, 17, 0.1) 0px 25px 30px 0px;
   }
 
-  .info_card:hover .card .bottom a {
-    transform: translate3d(0, 0, 50px);
-    box-shadow: rgba(5, 71, 17, 0.2) -5px 20px 10px 0px;
-  }
-
   .info_card:hover .card .glass .title {
     transform: translate3d(0, 0, 30px);
     text-shadow: -10px 30px 10px rgba(5, 71, 17, 0.5);
@@ -25,33 +20,17 @@
     transform: translateZ(calc(60px + var(--layer) * 20px));
   }
 
-  .info_card:hover .site-links span {
-    scale: 0.85;
-    transform-origin: top center;
+  .bottom > div {
+    transition: transform 0.52s cubic-bezier(0.21, 0.76, 0.18, 1);
   }
 
-  /* 下排每两个站点跟随一个社交按钮进场。 */
-  .info_card:hover .social-buttons-container a:nth-child(1),
-  .info_card:hover .site-links a:nth-child(1),
-  .info_card:hover .site-links a:nth-child(2) {
-    transition-delay: 0.4s;
+  .info_card:hover .bottom > div {
+    --tip-scale: 0.86;
+    transform: translate3d(-5px, 1px, 30px);
   }
 
-  .info_card:hover .social-buttons-container a:nth-child(2),
-  .info_card:hover .site-links a:nth-child(3),
-  .info_card:hover .site-links a:nth-child(4) {
-    transition-delay: 0.6s;
-  }
-
-  .info_card:hover .social-buttons-container a:nth-child(3),
-  .info_card:hover .site-links a:nth-child(5),
-  .info_card:hover .site-links a:nth-child(6) {
-    transition-delay: 0.8s;
-  }
-
-  .info_card:hover .social-buttons-container a:nth-child(4),
-  .info_card:hover .site-links a:nth-child(7) {
-    transition-delay: 1s;
+  .info_card:hover .site-links {
+    transition-delay: 50ms;
   }
 }
 
@@ -66,20 +45,67 @@
     transition: transform 0.6s ease;
   }
 
-  .bottom a::after {
-    transition: clip-path 0.2s ease-in-out;
-  }
-
-  .site-links span {
+  .bottom i,
+  .bottom i::before,
+  .bottom > div::before {
     transition:
-      opacity 0.1s ease-out,
-      translate 0.1s ease-out,
-      visibility 0s 0.1s;
+      transform 0.26s cubic-bezier(0.18, 0.8, 0.24, 1),
+      opacity 0.18s,
+      box-shadow 0.2s;
   }
 
-  /* 换项时等上一个气泡淡出，快速划过不闪现站名。 */
-  .site-links a.is-open span {
-    transition-delay: 0.1s;
+  .bottom a:not(.is-open) i,
+  .bottom a:not(.is-open) i::before {
+    transition-duration: 0.34s;
+  }
+
+  .bottom .is-open i {
+    transform: translate3d(calc(var(--x, 0) * 2px), -3px, 8px) rotateX(calc(var(--y, 0) * -20deg))
+      rotateY(calc(var(--x, 0) * 20deg)) scale(1.13);
+  }
+
+  .bottom a:has(+ .is-open) i,
+  .bottom .is-open + a i {
+    transform: translateZ(3px) scale(1.03);
+  }
+
+  .bottom a:active i {
+    transform: translateY(1px) scale(0.98);
+    transition-duration: 80ms;
+  }
+
+  .bottom span {
+    transition:
+      opacity 0.12s,
+      transform 0.18s,
+      visibility 0s 0.12s;
+  }
+
+  .bottom .is-open span {
+    transition-delay: 70ms;
+  }
+
+  /* 只在同排切换时横移，首次进入直接从命中位置浮现。 */
+  .bottom > div:not(.is-switching)::before {
+    transition-property: opacity;
+  }
+
+  /* 同排共用位置和宽度，连续划过时只淡入站名，底板不闪断。 */
+  .bottom .is-switching:has(.is-open) span {
+    transition:
+      left 0.26s cubic-bezier(0.18, 0.8, 0.24, 1),
+      width 0.19s ease-out;
+  }
+
+  .bottom .is-switching .is-open b {
+    animation: reveal-label 0.12s ease-out;
+  }
+
+  @keyframes reveal-label {
+    0%,
+    35% {
+      opacity: 0;
+    }
   }
 
   .copy-feedback span {

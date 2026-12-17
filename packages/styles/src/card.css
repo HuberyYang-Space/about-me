@@ -21,8 +21,8 @@
 
 .info_card .card .glass {
   transform-style: preserve-3d;
-  min-height: 496px;
-  padding: 30px 0 120px;
+  min-height: 510px;
+  padding: 30px 0 136px;
   border-radius: 55px;
   border-top-right-radius: 100%;
   background: linear-gradient(0deg, rgba(255, 255, 255, 0.349) 0%, rgba(255, 255, 255, 0.815) 100%);
@@ -139,131 +139,208 @@
   border-radius: 50%;
 }
 
-.info_card .card .bottom {
-  padding: 10px 12px;
+.bottom {
+  --pitch: 46px;
+  --diameter: 35px;
   transform-style: preserve-3d;
   position: absolute;
-  bottom: 20px;
-  left: 20px;
-  right: 20px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 18px;
-  transform: translate3d(0, 0, 26px);
+  bottom: 24px;
+  left: 29px;
+  display: grid;
+  justify-items: start;
+  gap: 9px;
+  transform: translateZ(29px);
 }
 
-.info_card .card .bottom > div {
+.bottom > div {
+  --center: calc((var(--slot, 0) + 0.5) * var(--pitch));
+  position: relative;
   display: flex;
-  gap: 10px;
   transform-style: preserve-3d;
 }
 
-.info_card .card .bottom a {
-  position: relative;
-  isolation: isolate;
-  transition:
-    transform 0.2s ease-in-out,
-    box-shadow 0.2s ease-in-out;
-  width: 30px;
-  cursor: pointer;
-  aspect-ratio: 1;
-  padding: 5px;
-  background-color: #fff;
-  border-radius: 50%;
-  border: none;
-  display: grid;
-  place-content: center;
-  box-shadow: rgba(5, 71, 17, 0.5) 0px 7px 5px -5px;
+/* 每排只有一条浅弧，停留时藏在镜片下沿。 */
+.bottom > div::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  top: calc(50% + var(--diameter) / 2 - 1px);
+  left: 0;
+  width: calc(var(--diameter) - 5px);
+  height: 9px;
+  translate: -50% -50%;
+  transform: translateX(var(--center));
+  border-radius: 6% 6% 50% 50% / 18% 18% 93% 93%;
+  background: linear-gradient(#d5fff600, #b7ffec6b 31%, #cffff0bd);
+  box-shadow: inset 0 -1.3px 1.4px #f2fffeb8;
+  mask-image: linear-gradient(0deg, #000 42%, transparent);
+  opacity: 0;
 }
 
-/* 同一层同时反转图标和底色，避免黑白分别渐变时在中途变成相同的灰色。 */
-.bottom a::after {
+.bottom > div:has(.is-open)::before {
+  opacity: 1;
+}
+
+.bottom a {
+  -webkit-tap-highlight-color: transparent;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--pitch);
+  height: 46px;
+  color: #232e3c;
+  border-radius: 14px;
+  scroll-margin-block: 56px;
+}
+
+.bottom i {
+  display: grid;
+  place-items: center;
+  position: relative;
+  pointer-events: none;
+  transform: translateZ(3px);
+  width: var(--diameter);
+  height: var(--diameter);
+  border-radius: 50%;
+  background: linear-gradient(155deg, #fffffff8 6%, #fcfdfffa 32%, #e8edf5ec 72%, #f7ffffe8);
+  box-shadow:
+    0 2px 1.6px #d7fff896,
+    0 5px 8px -4px #1c8c7136,
+    inset 0 -2px 4px #fff9;
+}
+
+.bottom i::before,
+.bottom i::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: #fff;
-  mix-blend-mode: difference;
-  clip-path: inset(0 100% 0 0);
-  pointer-events: none;
 }
 
-.social-buttons-container a:hover::after,
-.site-links a.is-open::after {
-  clip-path: inset(0);
+.bottom i::before {
+  background: linear-gradient(135deg, #00ffd6, #08e260);
+  opacity: 0;
 }
 
-.info_card .card .bottom a:active {
-  background: rgb(255, 234, 0);
+.bottom i::after {
+  background:
+    radial-gradient(
+      ellipse 48% 24% at calc(33% + var(--x, 0) * 42%) calc(8% + var(--y, 0) * 18%),
+      #fffc,
+      transparent 87%
+    ),
+    linear-gradient(145deg, #ffffff70, transparent 45%),
+    radial-gradient(ellipse 78% 23% at 54% 101%, #ffffff90, transparent);
 }
 
-.bottom a:active::after {
+.bottom svg {
+  z-index: 1;
+}
+
+.social-buttons-container svg {
+  fill: currentColor;
+}
+
+.bottom .is-open i {
+  color: #063e30;
+  box-shadow:
+    0 2.6px 1.3px #8bfbc575,
+    0 8px 12px -3px #058e6455;
+}
+
+.bottom .is-open i::before {
+  opacity: 1;
+}
+
+.bottom span {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  box-sizing: content-box;
+  width: var(--label-width, max-content);
+  top: calc(100% + 10px);
+  left: calc(var(--center) - var(--index, 0) * var(--pitch));
+  transform-origin: top center;
+  transform: translate3d(-50%, -4px, 5px) scale(calc(var(--tip-scale, 1) * 0.86));
   visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+  border-radius: 16px;
+  padding: 7px 12px;
+  background: linear-gradient(#c5ffed, #90f7cf);
+  color: #073f31;
+  border: 1px solid #edffffdb;
+  font:
+    550 13px/16px system-ui,
+    sans-serif;
+  box-shadow:
+    0 5px 12px -3px #073c3670,
+    inset 0 -2px #00b68128;
 }
 
-.site-links a {
-  scroll-margin-bottom: 46px;
-}
-
-/* 鼠标移向气泡时保持命中，不改变两排按钮的间距。 */
-.site-links a:hover::before {
+/* 让图标和气泡之间的间隙仍命中原链接。 */
+.bottom a:hover::before {
   content: '';
   position: absolute;
   inset: 80% 0 -12px;
 }
 
-.site-links span {
-  position: absolute;
-  top: calc(100% + 10px);
-  left: 50%;
-  translate: -50% -4px;
-  visibility: hidden;
-  opacity: 0;
-  white-space: nowrap;
-  border-radius: 10px;
-  padding: 7px 11px;
-  background: #102c27;
-  color: white;
-  font:
-    550 13px/17px system-ui,
-    sans-serif;
-  box-shadow: 0 6px 14px #0d382e33;
+.bottom :where(.site-links.above, .social-buttons-container:not(.below)) a:hover::before {
+  inset: -12px 0 80%;
 }
 
-.site-links span::before {
+.bottom span::before {
   content: '';
   position: absolute;
-  width: 9px;
-  height: 9px;
   top: -4px;
   left: 50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
   translate: -50%;
   rotate: 45deg;
-  border-radius: 2px;
-  background: inherit;
+  background: #c5ffed;
 }
 
-.site-links span::after {
+.bottom b {
+  pointer-events: none;
+  width: max-content;
+  font-weight: inherit;
+}
+
+.bottom b::after {
   content: '↗';
   margin-left: 6px;
 }
 
-.site-links a.is-open span {
+.bottom :where(.site-links.above, .social-buttons-container:not(.below)) span {
+  top: auto;
+  bottom: calc(100% + 10px);
+  transform-origin: bottom center;
+  transform: translate3d(-50%, 4px, 5px) scale(calc(var(--tip-scale, 1) * 0.86));
+}
+
+.bottom :where(.site-links.above, .social-buttons-container:not(.below)) span::before {
+  top: auto;
+  bottom: -4px;
+  background: #90f7cf;
+}
+
+.bottom .is-open span {
+  pointer-events: auto;
   visibility: visible;
   opacity: 1;
-  translate: -50% 0;
+  transform: translate3d(-50%, 0, 5px) scale(var(--tip-scale, 1));
 }
 
 @media (scripting: none) {
-  .site-links a:is(:hover, :focus-visible) span {
+  .bottom a:is(:hover, :focus-visible) span {
+    pointer-events: auto;
     visibility: visible;
     opacity: 1;
-    translate: -50% 0;
-  }
-
-  .site-links a:is(:hover, :focus-visible)::after {
-    clip-path: inset(0);
+    transform: translate3d(-50%, 0, 5px) scale(var(--tip-scale, 1));
   }
 }
 
@@ -282,25 +359,28 @@
     padding-inline: 14px;
   }
 
-  .info_card .card .bottom {
-    inset: auto 10px 23px;
+  .bottom {
+    left: 16px;
+    gap: 6px;
+    --pitch: min(46px, calc((100vw - 64px) / 7));
+    --diameter: min(34px, calc(var(--pitch) - 7px));
+  }
+
+  .bottom a {
+    height: 43px;
+  }
+
+  .bottom svg {
+    max-width: 17px;
   }
 }
 
-@media (max-width: 350px) {
+@media (max-width: 400px) {
   .site-links a:last-child span {
     margin-left: -10px;
   }
 
   .site-links a:last-child span::before {
     margin-left: 10px;
-  }
-
-  .info_card .card .bottom {
-    padding-inline: 6px;
-  }
-
-  .info_card .card .bottom > div {
-    gap: clamp(0px, (100vw - 274px) / 6, 10px);
   }
 }

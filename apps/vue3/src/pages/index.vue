@@ -126,14 +126,15 @@ async function onCopyClick(type: 'mail' | 'phone') {
 
         <div class="bottom">
           <div class="social-buttons-container">
-            <a v-for="{ title, icon, size, url } in socialLinks" :key="title" :title :aria-label="title" :href="url" target="_blank" rel="noopener noreferrer">
-              <component :is="icon" :width="size" :height="size" aria-hidden="true" />
+            <a v-for="{ title, icon, size, url } in socialLinks" :key="title" :aria-label="title" :href="url" target="_blank" rel="noopener noreferrer">
+              <i><component :is="icon" :width="size" :height="size" aria-hidden="true" /></i>
+              <span aria-hidden="true"><b>{{ title }}</b></span>
             </a>
           </div>
           <div class="site-links">
             <a v-for="{ title, icon, url } in siteLinks" :key="title" :aria-label="title" :href="url" target="_blank" rel="noopener noreferrer">
-              <component :is="siteIcons[icon]" :width="18" :height="18" aria-hidden="true" />
-              <span aria-hidden="true">{{ title }}</span>
+              <i><component :is="siteIcons[icon]" :width="18" :height="18" aria-hidden="true" /></i>
+              <span aria-hidden="true"><b>{{ title }}</b></span>
             </a>
           </div>
         </div>
