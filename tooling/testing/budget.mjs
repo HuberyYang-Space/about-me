@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { basename } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
 const textFile = /\.(?:html|css|js)$/
@@ -27,8 +28,11 @@ export function avatarTraffic(img) {
 
 export function checkBudget(app) {
   const files = readdirSync('dist', { recursive: true }).filter(f => statSync(`dist/${f}`).isFile())
+  let html = ''
   const entries = files.filter(f => !f.endsWith('.gz') && !f.startsWith('licenses/')).map((file) => {
     const bytes = readFileSync(`dist/${file}`)
+    if (file === 'index.html')
+      html = bytes.toString()
     return {
       file,
       size: textFile.test(file)
@@ -36,10 +40,10 @@ export function checkBudget(app) {
         : bytes.length,
     }
   })
-  return verifyBudget(app, entries)
+  return verifyBudget(app, entries, html)
 }
 
-export function verifyBudget(app, entries) {
+export function verifyBudget(app, entries, html = '') {
   const limits = {
     html: [2000, 50000],
     react: [75000, 120000],
@@ -47,15 +51,19 @@ export function verifyBudget(app, entries) {
   }
   const [js, total] = limits[app]
   assert.equal(entries.filter(({ file }) => avatar.test(file)).length, 1, '应只有一个头像')
-  const budget = (pattern, limit) => {
-    const size = entries.filter(({ file }) => pattern.test(file)).reduce((sum, item) => sum + item.size, 0)
+  const budget = (pattern, limit, group = entries) => {
+    const size = group.filter(({ file }) => pattern.test(file)).reduce((sum, item) => sum + item.size, 0)
     assert(size > 0 && size <= limit, `${pattern} 实测 ${size} B，预算 ${limit} B`)
     return size
   }
   budget(avatar, 15000)
   budget(icon, 10000)
   budget(font, 24000)
-  budget(style, 6000)
+  // 只有 Vue3 装饰分块可单列，入口直接引用的同名样式仍按首屏计。
+  const scene = entries.filter(({ file }) => app === 'vue3' && /^assets\/scene-[\w-]+\.css$/.test(file) && !html.includes(basename(file)))
+  budget(style, 6000, entries.filter(entry => !scene.includes(entry)))
+  if (scene.length)
+    budget(style, 2500, scene)
   budget(script, js)
   return budget(all, total)
 }

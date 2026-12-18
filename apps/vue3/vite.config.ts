@@ -28,7 +28,9 @@ export default defineConfig({
         ? 'sync'
         : 'async',
     }),
-    Vue(),
+    Vue({
+      features: { optionsAPI: false },
+    }),
     VueDevTools(),
     svgLoader(),
     AutoImport({

@@ -32,10 +32,11 @@ const icons = {
 }
 const socialLinks = links.map(link => ({ ...link, icon: icons[link.icon] }))
 
+const playground = useTemplateRef<HTMLElement>('playground')
+const night = shallowRef(document.documentElement.dataset.theme === 'dark')
+const fallback = shallowRef(false)
 const navigation = useTemplateRef<HTMLElement>('navigation')
 const feedback = useTemplateRef<HTMLElement>('feedback')
-const { right: navRight, bottom: navBottom } = useElementBounding(navigation)
-const { left: messageLeft } = useElementBounding(feedback)
 const copyFailed = shallowRef(false)
 const messageVisible = shallowRef(false)
 let copyAttempt = 0
@@ -43,13 +44,63 @@ let feedbackTimer: ReturnType<typeof setTimeout> | undefined
 
 onMounted(() => {
   const dispose = enableSiteLinks()
-  onUnmounted(dispose)
+  const header = navigation.value!
+  const status = feedback.value!
+  function positionFeedback() {
+    const { right, bottom } = header.getBoundingClientRect()
+    const offset = right > status.getBoundingClientRect().left
+      ? Math.max(0, bottom)
+      : 0
+    status.style.setProperty('--nav-bottom', `${offset}px`)
+  }
+  const bounds = new ResizeObserver(positionFeedback)
+  bounds.observe(document.documentElement)
+  bounds.observe(header)
+  bounds.observe(status)
+  window.addEventListener('scroll', positionFeedback, { passive: true })
+
+  let release: (() => void) | undefined
+  const start = performance.now()
+  // 先呈现真实卡片，装饰模块不进入首帧请求链。
+  let frame = requestAnimationFrame(() => {
+    frame = requestAnimationFrame(async () => {
+      try {
+        const { mount } = await import('../playground/scene')
+        if (playground.value?.isConnected)
+          release = mount(playground.value, start, switchTheme)
+      }
+      catch {
+        if (playground.value?.isConnected)
+          fallback.value = true
+      }
+    })
+  })
+
+  // 移除节点后 getAnimations() 不再返回仍在计时的入场动画。
+  onBeforeUnmount(() => {
+    copyAttempt++
+    clearTimeout(feedbackTimer)
+    cancelAnimationFrame(frame)
+    window.removeEventListener('scroll', positionFeedback)
+    bounds.disconnect()
+    release?.()
+    release = undefined
+    dispose()
+  })
 })
 
-onUnmounted(() => {
-  copyAttempt++
-  clearTimeout(feedbackTimer)
-})
+function switchTheme() {
+  night.value = !night.value
+  const theme = night.value ? 'dark' : 'light'
+  document.documentElement.dataset.theme = theme
+  try {
+    localStorage.setItem('about-theme', theme)
+  }
+  catch {
+    // 禁用本地存储时只改变当前页面。
+  }
+  return night.value
+}
 
 async function onCopyClick(type: 'mail' | 'phone') {
   const attempt = ++copyAttempt
@@ -84,7 +135,6 @@ async function onCopyClick(type: 'mail' | 'phone') {
     role="status"
     class="copy-feedback"
     :class="{ 'is-visible': messageVisible, 'is-error': copyFailed }"
-    :style="{ '--nav-bottom': `${navRight > messageLeft ? navBottom : 0}px` }"
   >
     <span>{{ copyFailed ? '复制失败，请手动选择' : '拷贝成功' }}</span>
   </div>
@@ -127,13 +177,19 @@ async function onCopyClick(type: 'mail' | 'phone') {
         <div class="bottom">
           <div class="social-buttons-container">
             <a v-for="{ title, icon, size, url } in socialLinks" :key="title" :aria-label="title" :href="url" target="_blank" rel="noopener noreferrer">
-              <i><component :is="icon" :width="size" :height="size" aria-hidden="true" /></i>
+              <i>
+                <mark aria-hidden="true" />
+                <component :is="icon" :width="size" :height="size" aria-hidden="true" />
+              </i>
               <span aria-hidden="true"><b>{{ title }}</b></span>
             </a>
           </div>
           <div class="site-links">
             <a v-for="{ title, icon, url } in siteLinks" :key="title" :aria-label="title" :href="url" target="_blank" rel="noopener noreferrer">
-              <i><component :is="siteIcons[icon]" :width="18" :height="18" aria-hidden="true" /></i>
+              <i>
+                <mark aria-hidden="true" />
+                <component :is="siteIcons[icon]" :width="18" :height="18" aria-hidden="true" />
+              </i>
               <span aria-hidden="true"><b>{{ title }}</b></span>
             </a>
           </div>
@@ -141,4 +197,9 @@ async function onCopyClick(type: 'mail' | 'phone') {
       </div>
     </div>
   </div>
+
+  <div ref="playground" class="playground" />
+  <button v-if="fallback" class="theme-fallback" type="button" role="switch" :aria-checked="night" @click="switchTheme">
+    深色主题
+  </button>
 </template>

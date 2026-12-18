@@ -41,3 +41,35 @@ for (const [app, script, total] of [
     assert.throws(() => measureTotal(total + 1), assert.AssertionError)
   })
 }
+
+test('只有 Vue3 首屏后加载的装饰样式单列预算，仍计入完整资源', () => {
+  const base = Object.keys(limits).map(file => ({ file, size: limits[file] }))
+  const scene = { file: 'assets/scene-abc_123.css', size: 2500 }
+  const files = [
+    ...base,
+    { file: 'index.js', size: 40000 },
+    scene,
+  ]
+  const total = files.reduce((sum, item) => sum + item.size, 0)
+  assert.equal(verifyBudget('vue3', files), total)
+  assert.throws(() => verifyBudget('vue3', [
+    ...files,
+    { file: 'assets/scene-more.css', size: 1 },
+  ]), /2500 B/)
+  assert.throws(() => verifyBudget('vue3', [
+    ...files,
+    { file: 'assets/other.css', size: 1 },
+  ]), /6000 B/)
+  assert.throws(() => verifyBudget('vue3', files, '<link rel="stylesheet" href="/assets/scene-abc_123.css">'), /6000 B/)
+  assert.throws(() => verifyBudget('vue3', [
+    ...files,
+    { file: 'other', size: 100001 - total },
+  ]), /100000 B/)
+  for (const app of ['html', 'react']) {
+    assert.throws(() => verifyBudget(app, [
+      ...base,
+      scene,
+      { file: 'index.js', size: 1 },
+    ]), /6000 B/)
+  }
+})
