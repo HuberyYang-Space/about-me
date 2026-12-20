@@ -1,4 +1,5 @@
 import type { Plugin } from 'vite'
+import { basename, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { userInfo } from '../../packages/profile/src/index.ts'
 
@@ -17,7 +18,11 @@ export function homepage(render?: (html: string) => string): Plugin {
         const path = context.server
           ? `/@fs/${fileURLToPath(new URL('../../packages/assets/src/', import.meta.url)).replaceAll('\\', '/')}`
           : '../../packages/assets/src/'
-        const page = html.replaceAll('__ASSETS__/', path).replaceAll('__TITLE__', escapeHTML(userInfo.name))
+        const site = basename(dirname(context.filename))
+        const page = html
+          .replace(/<html\b/i, `<html data-site="${escapeHTML(site)}"`)
+          .replaceAll('__ASSETS__/', path)
+          .replaceAll('__TITLE__', escapeHTML(userInfo.name))
         return render
           ? render(page)
           : page

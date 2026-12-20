@@ -10,23 +10,30 @@ from pathlib import Path
 
 
 sites = {
-    "html": ("/www/about-me-releases", 'class="info_card"'),
-    "react": ("/www/about-me-react-releases", 'id="root"'),
-    "vue3": ("/www/about-me-vue3-releases", 'id="app"'),
+    "html": "/www/about-me-releases",
+    "react": "/www/about-me-react-releases",
+    "vue3": "/www/about-me-vue3-releases",
 }
 
 
 def verify(site, app):
     html = (site / "index.html").read_text()
-    if sites[app][1] not in html or not (site / "licenses/Anton-OFL.txt").stat().st_size:
-        raise ValueError("首页或字体许可异常")
+    if not re.search(rf'<html\b[^>]*\sdata-site="{app}"', html):
+        raise ValueError(f"{app} 首页站点标识不匹配")
+    if not (site / "licenses/Anton-OFL.txt").stat().st_size:
+        raise ValueError(f"{app} 字体许可为空")
     assets = site / "assets"
-    sources = [site / "index.html", *assets.glob("*.css"), *assets.glob("*.js")]
-    refs = {assets / name for src in sources for name in re.findall(r"/assets/([\w.-]+)", src.read_text())}
-    if not {".css", ".js", ".png", ".webp", ".woff2"} <= {p.suffix for p in refs}:
-        raise ValueError("首页资源引用不完整")
-    if not all(p.is_file() and p.stat().st_size for p in refs):
-        raise ValueError("静态资源缺失或为空")
+    # Vite 入口、动态导入和预加载表可能分别使用绝对或相对路径。
+    pattern = re.compile(r"""(?:/assets/|["'`(](?:assets/|\./))([\w.-]+\.\w+)""")
+    refs = set(pattern.findall(html))
+    if not refs:
+        raise ValueError(f"{app} 首页未引用静态资源")
+    for src in [*assets.glob("*.css"), *assets.glob("*.js")]:
+        refs.update(pattern.findall(src.read_text()))
+    for name in refs:
+        path = assets / name
+        if not path.is_file() or not path.stat().st_size:
+            raise ValueError(f"{app} 静态资源缺失或为空 {name}")
 
 
 def inventory(site):
@@ -96,7 +103,7 @@ def activate(root, app, dist):
 def main():
     target = sys.argv[1]
     for app in sites if target == "all" else [target]:
-        activate(Path(sites[app][0]), app, Path("apps") / app / "dist")
+        activate(Path(sites[app]), app, Path("apps") / app / "dist")
 
 
 if __name__ == "__main__":

@@ -18,8 +18,7 @@ class ReleaseCases:
         (self.dist / "licenses").mkdir()
         (self.dist / "licenses/Anton-OFL.txt").write_text("OFL")
         (self.dist / "assets").mkdir()
-        for ext in ["css", "js", "webp", "png", "woff2"]:
-            (self.dist / f"assets/file.{ext}").write_text("file")
+        (self.dist / "assets/file.webp").write_text("file")
         probe = patch.object(release, "check_public")
         self.check = probe.start()
         self.addCleanup(probe.stop)
@@ -27,8 +26,7 @@ class ReleaseCases:
         self.check.reset_mock()
 
     def publish(self, name):
-        links = " ".join(f"/assets/{p.name}" for p in (self.dist / "assets").iterdir())
-        (self.dist / "index.html").write_text(f'<div {release.sites[self.app][1]}>{name}</div>{links}')
+        (self.dist / "index.html").write_text(f'<html data-site="{self.app}">{name}<img src="/assets/file.webp"></html>')
         release.activate(self.root, self.app, self.dist)
 
     def assert_live(self, slot, name):

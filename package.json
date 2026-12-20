@@ -9,7 +9,7 @@
   "scripts": {
     "prepare": "husky",
     "build": "pnpm --filter './apps/*' run build",
-    "test": "node --test tests/shared/*.test.mjs tests/deployment/*.test.mjs && python3 -B -m unittest discover -s tests/deployment -p 'test_*.py' && pnpm --filter './apps/*' run test && node --test tests/integration/*.test.mjs",
+    "test": "node --test tests/shared/*.test.mjs tests/deployment/*.test.mjs && pnpm --filter './apps/*' run test && python3 -B -m unittest discover -s tests/deployment -p 'test_*.py' && node --test tests/integration/*.test.mjs",
     "eslint": "eslint . --max-warnings=0 && pnpm --filter './apps/*' run lint",
     "eslint:fix": "eslint . --fix && pnpm --filter './apps/*' run lint:fix",
     "typecheck": "pnpm --filter './apps/*' run typecheck && tsc --noEmit -p tooling/typescript/packages.json",

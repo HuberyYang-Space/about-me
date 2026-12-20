@@ -9,6 +9,17 @@ from scripts.release import activate as release
 from scripts.release.activate import check_public, sites, verify
 
 
+class BuildTest(unittest.TestCase):
+    def test_built_sites(self):
+        for app in sites:
+            with self.subTest(app=app):
+                site = Path('apps', app, 'dist')
+                verify(site, app)
+                for other in set(sites) - {app}:
+                    with self.assertRaises(ValueError):
+                        verify(site, other)
+
+
 class IsolationTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -19,27 +30,47 @@ class IsolationTest(unittest.TestCase):
             (site / 'assets').mkdir(parents=True)
             (site / 'licenses').mkdir()
             (site / 'licenses/Anton-OFL.txt').write_text('OFL')
-            links = []
-            for ext in ['css', 'js', 'png', 'webp', 'woff2']:
-                asset = f'assets/file.{ext}'
-                (site / asset).write_text('file')
-                links.append('/' + asset)
-            (site / 'index.html').write_text(f'<div {sites[app][1]}></div>' + ' '.join(links))
+            (site / 'assets/file.css').write_text('body {}')
+            (site / 'index.html').write_text(f'<html data-site="{app}"><link href="/assets/file.css"></html>')
 
-    def test_site_scope(self):
-        for app in sites:
-            site = self.root / 'apps' / app / 'dist'
-            verify(site, app)
-            for other in set(sites) - {app}:
+    def test_referenced_assets(self):
+        site = self.root / 'apps/html/dist'
+        verify(site, 'html')
+        for ref, name in [
+            ('url(/assets/font.woff2)', 'font.woff2'),
+            ('import(`./lazy.js`)', 'lazy.js'),
+            ('["assets/lazy.css"]', 'lazy.css'),
+        ]:
+            with self.subTest(ref=ref):
+                (site / 'assets/main.js').write_text(ref)
+                asset = site / 'assets' / name
                 with self.assertRaises(ValueError):
-                    verify(site, other)
+                    verify(site, 'html')
+                asset.touch()
+                with self.assertRaises(ValueError):
+                    verify(site, 'html')
+                asset.write_bytes(b'content')
+                verify(site, 'html')
+
+    def test_missing_entry(self):
+        site = self.root / 'apps/html/dist'
+        (site / 'assets/file.css').write_text('url(/assets/file.css)')
+        (site / 'index.html').write_text('<html data-site="html"></html>')
+        with self.assertRaises(ValueError):
+            verify(site, 'html')
+
+    def test_only_root_identifies_site(self):
+        site = self.root / 'apps/html/dist'
+        (site / 'index.html').write_text('<html data-site="react"><div data-site="html"></div>/assets/file.css</html>')
+        with self.assertRaises(ValueError):
+            verify(site, 'html')
 
     @patch.object(release, 'check_public')
     def test_dispatch(self, check):
         # 让命令入口在临时站点上真正切换槽位，公网检查是唯一的外部依赖。
         self.addCleanup(os.chdir, Path.cwd())
         os.chdir(self.root)
-        roots = {app: (app, marker) for app, (_, marker) in sites.items()}
+        roots = {app: app for app in sites}
         for app in roots:
             Path(app).mkdir()
         with patch.object(release, 'sites', roots):
