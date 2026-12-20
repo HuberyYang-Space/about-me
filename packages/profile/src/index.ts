@@ -1,9 +1,16 @@
+export const profile = {
+  role: '前端开发者',
+  stack: ['Vue', 'Nuxt', 'React', 'Python'],
+  skills: ['脚本编写', '网站开发'],
+  interests: ['拍摄', '剪辑', '阅读', '羽毛球'],
+} as const
+
 export const userInfo = {
   name: 'Hubery Yang',
   desc: '👋 Hi, 我是 "Hubery Yang"',
-  post: '👨‍💻 前端开发者 | Vue & Nuxt & React & Python',
-  hobby: '🚀 脚本编写, 网站开发',
-  script: '💓 拍摄 | 剪辑 | 阅读 | 羽毛球',
+  post: `👨‍💻 ${profile.role} | ${profile.stack.join(' & ')}`,
+  hobby: `🚀 ${profile.skills.join(', ')}`,
+  script: `💓 ${profile.interests.join(' | ')}`,
   mail: '18830279823@163.com',
   phone: '17274892516',
 }

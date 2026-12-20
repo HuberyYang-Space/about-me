@@ -99,15 +99,22 @@ export function arrange(root: HTMLElement, cancelFlight: () => void) {
   })
 
   function resize() {
-    const { clientWidth: w, clientHeight: h } = root
+    const w = page.clientWidth
     const left = card.offsetLeft
     const top = card.offsetTop
     const bottom = top + card.offsetHeight
     const head = nav.offsetTop + nav.offsetHeight
     const narrow = !!getComputedStyle(root).getPropertyValue('--compact')
+    const h = page.clientHeight - (Number.parseFloat(page.style.getPropertyValue('--extra')) || 0)
     const baseScale = narrow
-      ? Math.min(w / 680, (top - head) / 316, (h - bottom) / 310)
+      ? Math.min(1, w / 680)
       : Math.min(left / 495, h / 940, 1.4)
+    // 窄屏保留原四行及横向坐标，只把首屏放不下的行移到卡片下方。
+    const row = Math.max(74, 150 * baseScale)
+    const above = Math.min(2, Math.floor((top - head) / row))
+    page.style.setProperty('--extra', `${narrow
+      ? Math.max(0, Math.ceil(bottom + (4 - above) * row - h))
+      : 0}px`)
     cancelFlight()
     sky.setAttribute('preserveAspectRatio', narrow ? 'xMidYMid slice' : 'none')
     for (const { name, btn, floating, x, y, width, mx, my, short, amp } of items) {
@@ -125,9 +132,12 @@ export function arrange(root: HTMLElement, cancelFlight: () => void) {
       let cy = y * h / 940
       if (narrow) {
         cx = mx * w / 680
-        cy = my < 695
-          ? head + (my - 81) * (top - head) / 326
-          : bottom + (my - 987) * (h - bottom) / 463
+        const index = my < 695
+          ? Math.round((my - 164) / 155)
+          : 2 + Math.round((my - 1100) / 177)
+        cy = index < above
+          ? (head + top) / 2 + (index + 0.5 - above / 2) * row
+          : bottom + (index - above + 0.5) * row
       }
       else if (center) {
         cx = w / 2 + (x - 720) * scale
@@ -160,6 +170,9 @@ export function arrange(root: HTMLElement, cancelFlight: () => void) {
   observer.observe(nav)
   return {
     buttons,
-    disconnect: () => observer.disconnect(),
+    disconnect: () => {
+      observer.disconnect()
+      page.style.removeProperty('--extra')
+    },
   }
 }

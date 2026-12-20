@@ -38,26 +38,37 @@ test('三端资料、原生入口、资源和快速折返保持一致', async (t
       assert.deepEqual(await sites.evaluateAll(links => links.map(a => [a.ariaLabel, a.href])), siteLinks.map(({ title, url }) => [title, url]))
       assert.equal(await sites.locator('svg[aria-hidden="true"]').count(), 7)
       assert.equal((await page.locator('.avatar').evaluate(avatarTraffic)).requests, 1)
-      const card = page.locator('.info_card')
-      const layers = page.locator('.circle')
-      const transforms = () => layers.evaluateAll(nodes => nodes.map(node => getComputedStyle(node).transform))
-      const before = await transforms()
-      await card.hover()
-      await checkButtonLift(page, true)
-      assert.notDeepEqual(await transforms(), before)
-      await checkButtonMotion(page)
-      await page.mouse.move(980, 10)
-      await checkButtonLift(page, false)
-      await settle(card)
-      await card.hover()
-      await waitForMotion(page, '.logo .circle')
-      await page.mouse.move(980, 10)
-      await waitForMotion(page, '.site-links a')
-      await card.hover()
-      await page.mouse.move(980, 10)
-      await settle(card)
-      assert.deepEqual(await transforms(), before)
-      assert(await page.locator('.bottom a').evaluateAll(links => links.every(link => getComputedStyle(link).transform === 'none')))
+      if (app === 'html') {
+        const first = page.locator('.social-buttons-container a').first()
+        await first.hover()
+        await settle(first)
+        assert.notEqual(await first.evaluate(el => getComputedStyle(el).transform), 'none')
+        await page.mouse.move(980, 10)
+        await settle(first)
+        assert.equal(await first.evaluate(el => getComputedStyle(el).transform), 'none')
+      }
+      else {
+        const card = page.locator('.info_card')
+        const layers = page.locator('.circle')
+        const transforms = () => layers.evaluateAll(nodes => nodes.map(node => getComputedStyle(node).transform))
+        const before = await transforms()
+        await card.hover()
+        await checkButtonLift(page, true)
+        assert.notDeepEqual(await transforms(), before)
+        await checkButtonMotion(page)
+        await page.mouse.move(980, 10)
+        await checkButtonLift(page, false)
+        await settle(card)
+        await card.hover()
+        await waitForMotion(page, '.logo .circle')
+        await page.mouse.move(980, 10)
+        await waitForMotion(page, '.site-links a')
+        await card.hover()
+        await page.mouse.move(980, 10)
+        await settle(card)
+        assert.deepEqual(await transforms(), before)
+        assert(await page.locator('.bottom a').evaluateAll(links => links.every(link => getComputedStyle(link).transform === 'none')))
+      }
       await checkSiteLinks(page)
       await checkTouchLinks(browser, page.url())
       for (const mode of ['no-preference', 'reduce'])
@@ -319,3 +330,47 @@ async function checkTouchLinks(browser, url) {
     await context.close()
   }
 }
+
+test('三站卡片以首屏为中心，矮屏从 70px 开始', async (t) => {
+  const browser = await chromium.launch({ channel: 'chrome', chromiumSandbox: true })
+  t.after(() => browser.close())
+  for (const app of Object.keys(versions)) {
+    await t.test(app, async (ctx) => {
+      const server = await preview({
+        root: resolve('apps', app),
+        configFile: false,
+        preview: { host: '127.0.0.1', port: 0 },
+      })
+      ctx.after(() => server.close())
+      const page = await browser.newPage({ reducedMotion: 'reduce' })
+      ctx.after(() => page.close())
+      await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`)
+      await page.locator('.info_card').waitFor()
+      await page.evaluate(() => document.fonts.ready)
+      for (const [width, height] of [
+        [320, 568],
+        [375, 667],
+        [390, 844],
+        [430, 932],
+        [667, 375],
+        [768, 1024],
+        [1280, 720],
+        [1440, 940],
+        [1920, 1080],
+      ]) {
+        await page.setViewportSize({ width, height })
+        const w = Math.min(450, width - 32)
+        const y = Math.max(70, (height - 526) / 2)
+        const box = await page.locator('.info_card').boundingBox()
+        assert.deepEqual(box, {
+          width: w,
+          height: 526,
+          x: (width - w) / 2,
+          y,
+        }, `${width}×${height}`)
+        const nav = await page.locator('nav').boundingBox()
+        assert(nav.y + nav.height <= y)
+      }
+    })
+  }
+})

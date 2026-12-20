@@ -58,12 +58,30 @@ export function verifyBudget(app, entries, html = '') {
   }
   budget(avatar, 15000)
   budget(icon, 10000)
-  budget(font, 24000)
   // 只有 Vue3 装饰分块可单列，入口直接引用的同名样式仍按首屏计。
   const scene = entries.filter(({ file }) => app === 'vue3' && /^assets\/scene-[\w-]+\.css$/.test(file) && !html.includes(basename(file)))
   budget(style, 6000, entries.filter(entry => !scene.includes(entry)))
   if (scene.length)
     budget(style, 2500, scene)
-  budget(script, js)
+  if (app === 'html') {
+    assert(!entries.some(({ file }) => font.test(file)), 'HTML 不应包含字体')
+    const lazy = entries.filter(({ file }) => /^assets\/scene-[\w-]+\.js$/.test(file))
+    assert(!lazy.some(({ file }) => html.includes(basename(file))), '装饰不应预载')
+    if (lazy.length)
+      budget(script, 17000, lazy)
+    const initial = entries.filter(item => !lazy.includes(item))
+    const inline = Array.from(html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi), match => match[1].trim()).filter(Boolean).join('\n')
+    budget(script, js, inline
+      ? [
+          ...initial,
+          { file: 'inline.js', size: gzipSync(inline).length },
+        ]
+      : initial)
+    budget(all, 30000, initial)
+  }
+  else {
+    budget(font, 24000)
+    budget(script, js)
+  }
   return budget(all, total)
 }

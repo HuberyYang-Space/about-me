@@ -3,6 +3,8 @@
   "type": "module",
   "private": true,
   "exports": {
+    "./layout.css": "./src/layout.css",
+    "./feedback.css": "./src/feedback.css",
     "./index.css": "./src/index.css"
   },
   "dependencies": {

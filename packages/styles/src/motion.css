@@ -138,12 +138,6 @@
       opacity: 0;
     }
   }
-
-  .copy-feedback span {
-    transition:
-      transform 0.5s ease,
-      visibility 0s 0.5s;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

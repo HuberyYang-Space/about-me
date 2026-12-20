@@ -4,7 +4,7 @@ import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 import { avatarTraffic, checkBudget } from './budget.mjs'
 
-async function layout(page, url) {
+async function layout(page, url, app) {
   await page.goto(url)
   await page.locator('.title').waitFor()
   for (const [width, height, zoom = 1] of [
@@ -21,7 +21,7 @@ async function layout(page, url) {
       document.documentElement.style.fontSize = `${zoom * 100}%`
       await document.fonts.ready
     }, zoom)
-    assert(await page.evaluate(() => {
+    assert(await page.evaluate((app) => {
       const rect = selector => document.querySelector(selector).getBoundingClientRect()
       const title = rect('.title')
       const avatar = rect('.avatar')
@@ -31,12 +31,14 @@ async function layout(page, url) {
       return document.documentElement.scrollWidth <= innerWidth
         && links.left >= 0
         && links.right <= innerWidth
-        && title.right <= avatar.left
+        && (app === 'html'
+          ? (avatar.right <= title.left || avatar.bottom <= title.top) && title.right <= innerWidth
+          : title.right <= avatar.left)
         && avatar.right <= innerWidth
         && nav.bottom <= title.top
         && rect('#intro').bottom <= links.top
         && (!footer || footer.getBoundingClientRect().top >= links.bottom)
-    }), `布局越界或遮挡 ${width}x${height} @${zoom}`)
+    }, app), `布局越界或遮挡 ${width}x${height} @${zoom}`)
     const bottom = page.locator('.bottom')
     await bottom.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
     assert(await bottom.evaluate((el) => {
@@ -48,7 +50,7 @@ async function layout(page, url) {
   }
 }
 
-async function fallback(page, url) {
+async function fallback(page, url, app) {
   const blocked = new Set()
   await page.route(url => /(?:avatar[^/]*\.webp|\.woff2)$/.test(url.pathname), (route) => {
     const path = new URL(route.request().url()).pathname
@@ -58,9 +60,13 @@ async function fallback(page, url) {
     return route.abort()
   })
   await page.goto(url)
-  await page.locator('.circle5').getByText('HY').waitFor({ timeout: 3000 })
+  await page.locator(app === 'html'
+    ? '.portrait'
+    : '.circle5').getByText('HY').waitFor({ timeout: 3000 })
   await page.evaluate(() => document.fonts.ready)
-  assert.deepEqual(blocked, new Set(['avatar', 'font']), '应同时拦截头像和字体')
+  assert.deepEqual(blocked, new Set(app === 'html'
+    ? ['avatar']
+    : ['avatar', 'font']), '拦截头像和实际使用的字体')
   assert(await page.locator('h1').isVisible())
 }
 
@@ -127,10 +133,8 @@ async function smoke(page, url, app) {
 
   await page.evaluate(() => document.fonts.ready)
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '窄屏横向溢出')
-  const controls = page.locator('nav a, .contact button, .bottom a, .footer a')
-  assert.equal(await controls.count(), app === 'react'
-    ? 17
-    : 15)
+  const controls = page.locator('nav a, .portrait, .dye button, .contact button:not(.stuck), .bottom a, .footer a')
+  assert.equal(await controls.count(), { html: 19, react: 17, vue3: 15 }[app])
   for (const control of await controls.all()) {
     await page.keyboard.press('Tab')
     assert(await control.evaluate(el => el === document.activeElement), 'Tab 顺序异常')
@@ -180,7 +184,7 @@ async function checkMessage(page, url) {
     })
     observer.observe(el)
   })
-  await page.locator('.contact button').first().press('Enter')
+  await page.locator('.contact button:not(.stuck)').first().press('Enter')
   await message.waitFor({ state: 'visible' })
   await message.waitFor({ state: 'hidden' })
   const edges = await page.evaluate(() => window.edges)
@@ -195,7 +199,7 @@ async function retry(page, url) {
   })
   await page.goto(url)
   await page.clock.install()
-  const control = page.locator('.contact button')
+  const control = page.locator('.contact button:not(.stuck)')
   const status = page.getByRole('status')
   await control.first().press('Enter')
   await status.getByText('复制失败，请手动选择').waitFor()
@@ -246,9 +250,11 @@ export function testHomepage(app, extra) {
     })
     await run('窄屏、横屏、放大文字与触屏', layout, { deviceScaleFactor: 3, hasTouch: true, isMobile: true })
     await run('头像和字体不可用', fallback)
-    await run('圆环和头像按相同时序进出', checkLayers, {
-      viewport: { width: 1000, height: 720 },
-    })
+    if (app !== 'html') {
+      await run('圆环和头像按相同时序进出', checkLayers, {
+        viewport: { width: 1000, height: 720 },
+      })
+    }
     await run('首访、键盘与复制反馈', smoke, {
       viewport: { width: 320, height: 568 },
     })

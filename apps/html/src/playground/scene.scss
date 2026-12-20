@@ -1,0 +1,424 @@
+main .prop {
+  position: absolute;
+  translate: -50% -50%;
+  z-index: 1;
+  isolation: isolate;
+  color: var(--ink);
+  transition: none;
+  touch-action: none;
+  cursor: grab;
+  filter: drop-shadow(0 1px 0 #201e23);
+}
+.prop:hover svg {
+  scale: 1.065;
+}
+.prop > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  stroke: currentColor;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(1.55px 1.55px 0 var(--rim)) drop-shadow(-1.4px -1.4px 0 var(--rim));
+  transition:
+    scale 0.28s,
+    filter 0.45s;
+}
+.prop svg [fill^='var'] {
+  transition: fill 0.43s;
+}
+.switcher .knob {
+  transition: transform 0.53s cubic-bezier(0.25, 1.36, 0.33, 1);
+}
+.switcher .dial,
+.switcher :is(.awake, .sleepy, .sunrise, .crescent) {
+  transition:
+    opacity 0.27s,
+    fill 0.4s;
+}
+.switcher :is(.sunrise, .sleepy),
+[data-desk^='n'] main .switcher :is(.crescent, .awake) {
+  opacity: 0;
+}
+[data-desk^='n'] main .switcher :is(.sunrise, .sleepy) {
+  opacity: 1;
+}
+[data-desk^='n'] main .knob {
+  transform: translateX(67px);
+}
+[data-desk^='n'] main .dial {
+  fill: #b9baff;
+}
+.entry {
+  animation: desk-in 0.65s cubic-bezier(0.17, 0.83, 0.28, 1.08) both;
+  animation-delay: var(--delay);
+}
+@keyframes desk-in {
+  0% {
+    translate: var(--from);
+    scale: 0.5;
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  76% {
+    scale: 1.06;
+  }
+  100% {
+    translate: -50% -50%;
+    scale: 1;
+    opacity: 1;
+  }
+}
+main .prop:active {
+  cursor: grabbing;
+}
+.prop::before {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  translate: -50% -50%;
+}
+.glint {
+  position: absolute;
+  aspect-ratio: 1/1.38;
+  translate: -50% -50%;
+  pointer-events: none;
+  color: var(--glint);
+}
+.glint::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  clip-path: polygon(50% 0, 61% 38%, 100% 50%, 61% 62%, 50% 100%, 39% 62%, 0 50%, 39% 38%);
+}
+[data-desk^='n'] .glint::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  right: -5px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #c6f4ff;
+  box-shadow: -1.5em 1em #fffde0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .glint {
+    animation: twinkle 2.1s ease-in-out infinite;
+  }
+  .prop:not(.held, .racing, .entry) {
+    // 三个相位对应定稿中水平摆幅、竖向漂浮和旋转的正弦波。
+    animation:
+      sway 6.98s infinite,
+      drift 4.49s infinite,
+      tilt 5.07s infinite;
+    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
+    animation-composition: add;
+    animation-delay:
+      calc(-1.111s * var(--phase)), calc(-1.122s - 2.857s * var(--phase)), calc(-1.267s - 0.806s * var(--phase));
+  }
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    scale: 0.83;
+  }
+  50% {
+    scale: 1.17;
+  }
+}
+@keyframes sway {
+  0%,
+  100% {
+    transform: translateX(2px);
+  }
+  50% {
+    transform: translateX(-2px);
+  }
+}
+@keyframes drift {
+  0%,
+  100% {
+    transform: translateY(var(--rise, -5px));
+  }
+  50% {
+    transform: translateY(calc(-1 * var(--rise, -5px)));
+  }
+}
+@keyframes tilt {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+@media (max-width: 750px) {
+  .prop {
+    --rise: -3px;
+  }
+}
+
+.prop .specs {
+  opacity: 0;
+  transition: opacity 0.14s;
+}
+main.party .prop .specs {
+  opacity: 1;
+}
+.star .pupils {
+  transition: none;
+}
+.star .specs {
+  transform-origin: 96px 77px;
+  transform: translateY(-19px) scale(0.84);
+  transition:
+    transform 0.28s cubic-bezier(0.16, 1.5, 0.38, 1),
+    opacity 0.16s;
+}
+main.party .star .specs {
+  transform: translateY(0) scale(1);
+}
+.star .specs .gloss {
+  transition: translate 0.1s;
+}
+main.party .star .pupils {
+  opacity: 0;
+  transition: opacity 0.13s;
+}
+.mood {
+  transform-box: view-box;
+  transform-origin: 77px 67px;
+}
+.faceEyes {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+main > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.pupils {
+  transition: translate 0.14s;
+}
+:is(.turn, .balls, .net, .starbody, .peep, .mood) {
+  transform-origin: center;
+  transform-box: fill-box;
+}
+.net {
+  transform-origin: top center;
+}
+.stuck:hover {
+  rotate: -7deg;
+  scale: 1.13;
+}
+.stuck svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(1px 2px 0 #1917223d);
+}
+.stuck:empty {
+  display: none;
+}
+.flyer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 6;
+  translate: -50% -50%;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  will-change: transform;
+}
+.flyer svg {
+  width: 100%;
+  overflow: visible;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.prop.aim svg {
+  scale: 1.13;
+  filter: drop-shadow(0 0 6px #ff8353);
+}
+.prop.ghost {
+  opacity: 0;
+  pointer-events: none;
+}
+.floppy .saved {
+  transform-origin: 50% 55%;
+}
+.floppy .saved:empty {
+  display: none;
+}
+.floppy:has(.saved:not(:empty)) .face {
+  opacity: 0;
+}
+.alertbox {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.contact .stuck {
+  display: block;
+  position: absolute;
+  left: auto;
+  right: 1%;
+  top: 50%;
+  translate: 0 -50%;
+  width: clamp(44px, 18cqw, 72px);
+  touch-action: none;
+  cursor: grab;
+  z-index: 2;
+}
+.contact .stuck:hover {
+  transform: none;
+}
+.contact .stuck:empty {
+  display: block;
+  visibility: hidden;
+  pointer-events: none;
+}
+.prop.held {
+  z-index: 7;
+}
+.prop.held svg {
+  scale: 1.04;
+}
+.stuck {
+  color: var(--black);
+}
+.stuck svg {
+  transition: filter 0.4s;
+}
+[data-desk^='n'] main .stuck svg {
+  filter: drop-shadow(1.4px 1.4px 0 #fff9dc) drop-shadow(-1px -1px 0 #fff9dc);
+}
+.flip:hover .faceEyes {
+  animation: desk-blink 2.4s 0.25s infinite;
+}
+@keyframes desk-blink {
+  0%,
+  11%,
+  100% {
+    scale: 1;
+  }
+  5% {
+    scale: 1 0.1;
+  }
+}
+.score {
+  position: absolute;
+  z-index: 4;
+  translate: -50% -50%;
+  font:
+    1000 clamp(23px, 3.6cqw, 42px)/1 'Arial Black',
+    sans-serif;
+  color: var(--sun);
+  -webkit-text-stroke: 1.7px var(--black);
+  letter-spacing: -0.08em;
+  transform: rotate(-10deg);
+  text-shadow: 1px 2px var(--black);
+  pointer-events: none;
+}
+.floppy.aim svg {
+  scale: 1.12;
+  filter: drop-shadow(0 0 5px #ff8537);
+}
+
+.contact .stuck {
+  aspect-ratio: 1;
+  rotate: 10deg;
+  transition:
+    rotate 0.25s,
+    scale 0.25s;
+}
+.held {
+  rotate: 0deg !important;
+}
+@container (max-width:372px) {
+  .contact .stuck {
+    width: 15cqw;
+    right: 0;
+  }
+}
+
+.prop.racing {
+  pointer-events: none;
+  z-index: 2;
+}
+.prop.racing svg {
+  scale: 1;
+}
+.star.racing ellipse[cy='201'] {
+  opacity: 0;
+}
+.skate.racing .rolling {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: desk-roll 0.17s linear infinite;
+}
+.skate.wind:after {
+  content: '';
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: -12%;
+  height: 5px;
+  background: linear-gradient(90deg, #ff7746, #ffcc4b, #39d5ff);
+  border: 1.8px solid var(--ink);
+  border-radius: 6px;
+  animation: desk-charge 0.59s both;
+  transform-origin: left;
+}
+@keyframes desk-charge {
+  from {
+    scale: 0 1;
+  }
+  to {
+    scale: 1 1;
+  }
+}
+.skate.wind svg {
+  scale: 0.96 0.78;
+  transform-origin: 50% 90%;
+  animation: desk-wind 0.1s alternate infinite;
+}
+@keyframes desk-wind {
+  from {
+    translate: -2px 0;
+  }
+  to {
+    translate: 2px 1px;
+  }
+}
+@keyframes desk-roll {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.prop.racing {
+  rotate: 0deg !important;
+}

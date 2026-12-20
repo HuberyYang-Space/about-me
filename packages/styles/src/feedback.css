@@ -31,3 +31,11 @@
   transition-delay: 0s;
   transform: translateY(0);
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .copy-feedback span {
+    transition:
+      transform 0.5s ease,
+      visibility 0s 0.5s;
+  }
+}

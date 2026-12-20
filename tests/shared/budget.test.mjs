@@ -17,6 +17,8 @@ for (const [app, script, total] of [
 ]) {
   test(`${app} 必需资源、单项预算与总预算边界`, () => {
     const budgets = { ...limits, 'index.js': script }
+    if (app === 'html')
+      delete budgets['font.woff2']
     const files = Object.keys(budgets).map(file => ({ file, size: 1 }))
     for (const entry of files) {
       const others = files.filter(item => item !== entry)
@@ -37,6 +39,12 @@ for (const [app, script, total] of [
       ...files,
       { file: 'other', size: size - files.length },
     ])
+    if (app === 'html') {
+      // 首屏和异步脚本同时达到上限时合计 47000 B。
+      assert.equal(measureTotal(30000), 30000)
+      assert.throws(() => measureTotal(30001), /30000 B/)
+      return
+    }
     assert.equal(measureTotal(total), total)
     assert.throws(() => measureTotal(total + 1), assert.AssertionError)
   })
@@ -67,9 +75,36 @@ test('只有 Vue3 首屏后加载的装饰样式单列预算，仍计入完整�
   ]), /100000 B/)
   for (const app of ['html', 'react']) {
     assert.throws(() => verifyBudget(app, [
-      ...base,
+      ...base.filter(item => app !== 'html' || item.file !== 'font.woff2'),
       scene,
       { file: 'index.js', size: 1 },
     ]), /6000 B/)
   }
+})
+
+test('HTML 首屏含内联脚本，禁止字体和装饰预载，异步脚本合并计量', () => {
+  const files = [
+    { file: 'avatar.webp', size: 12000 },
+    { file: 'favicon.png', size: 3000 },
+    { file: 'index.js', size: 1999 },
+    { file: 'index.css', size: 6000 },
+    { file: 'index.html', size: 7001 },
+    { file: 'assets/scene-xyz.js', size: 17000 },
+  ]
+  const check = (extra = [], html = '') => verifyBudget('html', [
+    ...files,
+    ...extra,
+  ], html)
+  assert.equal(check(), 47000)
+  assert.throws(() => check([
+    { file: 'other', size: 1 },
+  ]), /30000 B/)
+  assert.throws(() => check([
+    { file: 'assets/scene-2.js', size: 1 },
+  ]), /17000 B/)
+  assert.throws(() => check([
+    { file: 'font.woff2', size: 1 },
+  ]), /字体/)
+  assert.throws(() => check([], '<script>1</script>'), /2000 B/)
+  assert.throws(() => check([], '<link rel="modulepreload" href="/assets/scene-xyz.js">'), /预载/)
 })

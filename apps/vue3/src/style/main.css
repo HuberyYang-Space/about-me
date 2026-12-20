@@ -50,16 +50,8 @@ svg {
 }
 
 main {
-  --band: clamp(82px, calc(21vw - 130px), 148px);
-  position: relative;
   isolation: isolate;
   overflow: clip;
-  display: grid;
-  grid-template-rows: minmax(var(--band), 1fr) auto minmax(var(--band), 1fr);
-  grid-template-columns: minmax(0, 1fr);
-  min-height: 100vh;
-  min-height: 100svh;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   background-image: linear-gradient(
     to right top,
     #d16ba5,
@@ -219,11 +211,6 @@ main :is(a, button):focus-visible,
   filter: brightness(1.65);
 }
 
-.content {
-  grid-row: 2;
-  padding: 16px;
-}
-
 .info_card {
   position: relative;
   z-index: 2;
@@ -315,10 +302,15 @@ main :is(a, button):focus-visible,
   opacity: 0.79;
 }
 
+@media (max-height: 710px) {
+  .page-header {
+    padding-top: 8px;
+  }
+}
+
 @media (max-width: 899px) {
   main {
     --compact: 1;
-    --band: clamp(175px, 54vw, 280px);
   }
   .page-header {
     padding: 10px 0 0 12px;

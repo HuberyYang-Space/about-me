@@ -1,6 +1,4 @@
 .info_card {
-  width: min(450px, 100%);
-  margin-inline: auto;
   perspective: 1000px;
   perspective-origin: center 232px;
 }

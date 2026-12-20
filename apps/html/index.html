@@ -5,42 +5,80 @@
     <link rel="icon" type="image/png" sizes="64x64" href="__ASSETS__/favicon.png?no-inline" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="前端开发者 Hubery Yang 的个人主页，包含技术方向、兴趣爱好和社交链接。" />
+    <script>
+      try {
+        const t = localStorage.desk
+        if (/^[dn][012]$/.test(t)) document.documentElement.dataset.desk = t
+      } catch {}
+    </script>
     <title>__TITLE__</title>
   </head>
   <body>
     <main>
       <div class="copy-feedback" role="status"><span>拷贝成功</span></div>
       <header class="page-header">
-        <nav class="versions" aria-label="主页版本">
-          <span>Build with</span>
-          <span aria-current="page">Html<span></span></span>
-          <a class="react" href="__REACT__">to React</a>
-          <a class="vue" href="__VUE__">to Vue</a>
+        <nav aria-label="主页版本">
+          <strong aria-current="page">HTML</strong>
+          <a href="__REACT__">React</a>
+          <a href="__VUE__">Vue3</a>
         </nav>
       </header>
       <div class="content">
-        <div class="info_card">
-          <div class="card">
-            <div class="glass">
-              <h1 class="title">__TITLE__</h1>
-              <div id="intro"><!-- introduction --></div>
-            </div>
-
-            <div class="logo">
-              <span class="circle circle2"></span>
-              <span class="circle circle3"></span>
-              <span class="circle circle4"></span>
-              <span class="circle circle5">
-                <img class="avatar" src="__ASSETS__/avatar.webp" width="65" height="65" alt="" />
-              </span>
-            </div>
-
-            <div class="bottom">
-              <div class="social-buttons-container"><!-- socials --></div>
-              <div class="site-links"><!-- sites --></div>
+        <article class="info_card card" aria-label="个人名片">
+          <div class="bar">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 7-5 5 5 5m12-10 5 5-5 5M15 3 9 21" /></svg
+            >about-me.html
+            <div class="dye">
+              <button disabled aria-pressed="true" aria-label="蓝莓紫"></button
+              ><button disabled aria-label="蜜桃粉"></button><button disabled aria-label="薄荷绿"></button>
             </div>
           </div>
-        </div>
+          <div class="bio">
+            <header>
+              <button disabled class="portrait" aria-label="头像，切换桌面配色">
+                <img class="avatar" src="__ASSETS__/avatar.webp" fetchpriority="high" width="65" height="65" alt="" />
+                <span aria-hidden="true">HY</span>
+              </button>
+              <div class="name">
+                <h1 class="title">__TITLE__</h1>
+                <div class="role">__ROLE__</div>
+              </div>
+            </header>
+            <div class="details">
+              <p>
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 7-5 5 5 5m12-10 5 5-5 5M15 3 9 21" /></svg
+                ><!-- stack -->
+              </p>
+              <p>
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM7 9l3 3-3 3m6 0h4" /></svg
+                ><!-- skills -->
+              </p>
+              <p>
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M12 21S2 14 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 6-10 13-10 13Z" /></svg
+                ><!-- interests -->
+              </p>
+            </div>
+            <div class="contact" id="intro">
+              <button type="button" aria-label="复制邮箱">
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <rect x="2" y="4" width="20" height="16" rx="3" />
+                  <path d="m3 6 9 7 9-7" /></svg
+                ><span class="mail">__MAIL__</span>
+              </button>
+              <button type="button" aria-label="复制电话">
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <rect x="6" y="2" width="12" height="20" rx="3" />
+                  <path d="M11 18h2" /></svg
+                ><span class="mail">__PHONE__</span>
+              </button>
+            </div>
+            <div class="links bottom">
+              <div class="social social-buttons-container" role="group" aria-label="社交媒体"><!-- socials --></div>
+              <div class="sites site-links" role="group" aria-label="个人站点"><!-- sites --></div>
+            </div>
+          </div>
+        </article>
       </div>
     </main>
     <script src="src/main.ts" type="module"></script>

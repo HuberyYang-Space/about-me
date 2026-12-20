@@ -2,16 +2,6 @@ body {
   background-color: #1e1e1e;
 }
 
-main {
-  display: grid;
-  grid-template-rows: 1fr auto 1fr;
-  grid-template-columns: minmax(0, 1fr);
-  min-height: 100vh;
-  min-height: 100svh;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  position: relative;
-}
-
 main a:focus-visible,
 .contact:has(button:focus-visible) {
   outline: 3px solid #143957;
@@ -20,10 +10,6 @@ main a:focus-visible,
 
 .versions {
   color: white;
-}
-
-.content {
-  padding: 16px;
 }
 
 .base_bg {
@@ -42,6 +28,7 @@ main a:focus-visible,
   flex-wrap: wrap;
   gap: 4px;
   overflow-wrap: anywhere;
+  margin-top: 12px;
   padding: 4px;
 }
 .footer a {
