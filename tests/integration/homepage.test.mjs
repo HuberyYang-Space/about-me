@@ -371,6 +371,18 @@ test('三站卡片以首屏为中心，矮屏从 70px 开始', async (t) => {
         const nav = await page.locator('nav').boundingBox()
         assert(nav.y + nav.height <= y)
       }
+      if (app === 'react') {
+        // 模拟较宽的系统字体，确保导航换行时仍能放进预留的 70px。
+        await page.setViewportSize({ width: 320, height: 568 })
+        await page.addStyleTag({ content: '.versions { letter-spacing: 2px }' })
+        const nav = await page.locator('nav').boundingBox()
+        const card = await page.locator('.info_card').boundingBox()
+        const current = await page.locator('nav [aria-current]').boundingBox()
+        const last = await page.locator('nav a').last().boundingBox()
+        assert(last.y >= current.y + current.height, '应覆盖导航折行')
+        assert.equal(card.y, 70, '导航折行不应下推卡片')
+        assert(nav.y + nav.height <= card.y)
+      }
     })
   }
 })

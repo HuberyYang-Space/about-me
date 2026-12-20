@@ -41,3 +41,11 @@
 .versions .vue:hover {
   color: #52da9c;
 }
+
+@media (max-width: 430px) {
+  /* 宽字形下导航会换行，两行也需容纳在卡片上方的 70px 内。 */
+  .page-header .versions {
+    padding-block: 5px;
+    line-height: 1.25;
+  }
+}
