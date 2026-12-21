@@ -13,7 +13,7 @@ async function navigation(page, url) {
     assert.deepEqual(await links.evaluateAll(nodes => nodes.map(a => a.href)), urls)
     for (const link of await links.all()) await link.click({ trial: true, timeout: 2500 })
   }
-  await checkLinks('nav a', [versions.react, versions.vue3])
+  await checkLinks('nav a', [versions.vue3, versions.react])
   await checkLinks(
     '.social-buttons-container a',
     socialLinks.map(link => link.url),

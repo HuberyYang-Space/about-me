@@ -1,8 +1,9 @@
 .copy-feedback {
   position: fixed;
-  z-index: 1;
+  z-index: 15;
   --feedback-top: max(calc(env(safe-area-inset-top) + 10px), var(--nav-bottom, 0px));
-  top: var(--feedback-top);
+  top: 0;
+  translate: 0 var(--feedback-top);
   inset-inline: 0;
   width: fit-content;
   max-width: calc(100% - 24px);
@@ -16,26 +17,38 @@
   padding: 6px 10px;
   border-radius: 6px;
   color: #fff;
-  background-color: #11823b;
+  background-color: #b42318;
   font-size: 0.875rem;
   /* 隐藏时连同停靠位置到视口顶边的距离一起移出。 */
-  transform: translateY(calc(-100% - var(--feedback-top)));
+  transform: translateY(calc(-100% - var(--feedback-top) - 12px));
 }
 
-.copy-feedback.is-error span {
-  background-color: #b42318;
+[data-result='success'] {
+  --feedback-top: calc(max(env(safe-area-inset-top), var(--nav-bottom, 0px)) + 17px);
+}
+
+[data-result='success'] span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  font: 650 0.9375rem/1.25 system-ui;
+  letter-spacing: 0.045em;
 }
 
 .copy-feedback.is-visible span {
   visibility: visible;
-  transition-delay: 0s;
   transform: translateY(0);
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .copy-feedback span {
     transition:
-      transform 0.5s ease,
-      visibility 0s 0.5s;
+      transform var(--exit, 0.5s) ease,
+      visibility 0s var(--exit, 0.5s);
+  }
+  .copy-feedback.is-visible span {
+    transition: transform var(--enter, 0.5s ease);
   }
 }

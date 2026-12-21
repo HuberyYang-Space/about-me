@@ -45,6 +45,15 @@ export function span(parent: Element, name: string) {
   return el
 }
 
+// 首行出现在卡片上方时只放时钟和开关，正中留给复制提示。
+const secondRow = [
+  'heart',
+  'vinyl',
+  'cmd',
+  'plane',
+  'pebble',
+]
+
 export function arrange(root: HTMLElement, cancelFlight: () => void) {
   const page = root.parentElement!
   const card = page.querySelector<HTMLElement>('.info_card')!
@@ -109,7 +118,7 @@ export function arrange(root: HTMLElement, cancelFlight: () => void) {
     const baseScale = narrow
       ? Math.min(1, w / 680)
       : Math.min(left / 495, h / 940, 1.4)
-    // 窄屏保留原四行及横向坐标，只把首屏放不下的行移到卡片下方。
+    // 窄屏放不下的行移到卡片下方。
     const row = Math.max(74, 150 * baseScale)
     const above = Math.min(2, Math.floor((top - head) / row))
     page.style.setProperty('--extra', `${narrow
@@ -120,9 +129,11 @@ export function arrange(root: HTMLElement, cancelFlight: () => void) {
     for (const { name, btn, floating, x, y, width, mx, my, short, amp } of items) {
       // 放大文字会撑高卡片，正上方和正下方只能用剩余的空间。
       const center = !narrow && (name === 'hello' || name === 'pad')
-      const scale = center
+      let scale = center
         ? Math.min(baseScale, top / 207, (h - bottom) / 207)
         : baseScale
+      if (name === 'hello' && center && top >= 130)
+        scale = Math.min(scale, (top - 68) / 160)
       const size = (narrow
         ? Math.min(132, width * 0.5 + 35)
         : width) * scale
@@ -132,18 +143,38 @@ export function arrange(root: HTMLElement, cancelFlight: () => void) {
       let cy = y * h / 940
       if (narrow) {
         cx = mx * w / 680
-        const index = my < 695
+        let index = my < 695
           ? Math.round((my - 164) / 155)
           : 2 + Math.round((my - 1100) / 177)
+        if (above && index < 2) {
+          const slot = secondRow.indexOf(name)
+          if (slot >= 0) {
+            index = 1
+            cx = w * (slot + 0.5) / secondRow.length
+          }
+          else {
+            cx = w * (name === 'clock'
+              ? 0.15
+              : 0.85)
+          }
+        }
         cy = index < above
           ? (head + top) / 2 + (index + 0.5 - above / 2) * row
           : bottom + (index - above + 0.5) * row
       }
       else if (center) {
         cx = w / 2 + (x - 720) * scale
-        cy = name === 'hello'
-          ? top * y / 207
-          : bottom + (h - bottom) * (y - 733) / 207
+        if (name === 'pad') {
+          cy = bottom + (h - bottom) * (y - 733) / 207
+        }
+        // 矮屏的问候与提示并排，其余视口仍居中。
+        else if (top < 130) {
+          cx += 82 + size / 2
+          cy = top * y / 207
+        }
+        else {
+          cy = Math.max(top * y / 207, 66 + size * 0.36)
+        }
       }
       else if (name === 'switch') {
         // 超宽屏给问候留白，卡片变高时改为绕开左上角。

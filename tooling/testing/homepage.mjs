@@ -156,6 +156,8 @@ async function smoke(page, url, app) {
     }), '窄屏操作入口不可达')
   }
 
+  const cursors = await page.locator('.mail').evaluateAll(items => items.map(el => getComputedStyle(el).cursor))
+  assert.deepEqual(cursors, ['pointer', 'pointer'], '邮箱与电话文字均应显示手形指针')
   await page.getByRole('button', { name: /^复制邮箱/ }).press('Enter')
   const status = page.getByRole('status')
   await status.getByText('复制失败，请手动选择').waitFor()
@@ -201,7 +203,30 @@ async function checkMessage(page, url) {
   assert.equal(edges.at(-1), 0, '提示应从视口顶边滑出')
 }
 
-async function retry(page, url) {
+async function clearance(page, url, app) {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', {
+    value: {
+      async writeText() {},
+    },
+  }))
+  await page.goto(url)
+  await page.locator(app === 'html'
+    ? '.ball'
+    : '[data-toy="switch"]').waitFor({ timeout: 3500 })
+  await page.locator('.mail').first().click()
+  const status = page.getByText('拷贝成功')
+  await status.waitFor({ timeout: 1500 })
+  const overlaps = await status.evaluate((el) => {
+    const box = el.getBoundingClientRect()
+    return Array.from(document.querySelectorAll('nav, .prop, [data-toy]')).filter((item) => {
+      const rect = item.getBoundingClientRect()
+      return box.left < rect.right && rect.left < box.right && box.top < rect.bottom && rect.top < box.bottom
+    }).map(item => item.dataset.toy || item.className)
+  })
+  assert.deepEqual(overlaps, [])
+}
+
+async function retry(page, url, app) {
   page.setDefaultTimeout(3500)
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
@@ -236,7 +261,13 @@ async function retry(page, url) {
   await control.last().press('Enter')
   await page.clock.fastForward(1450)
   assert(await status.getByText('拷贝成功').isVisible())
-  assert(await status.evaluate(el => getComputedStyle(el).pointerEvents === 'none' && el.getBoundingClientRect().top === 10))
+  assert(await status.evaluate(el => getComputedStyle(el).pointerEvents === 'none'))
+  const box = await status.boundingBox()
+  assert.equal(box.height, app === 'react'
+    ? 40
+    : 44)
+  assert.equal(box.y, 17)
+  assert(Math.abs(box.width - { html: 131, react: 156, vue3: 129 }[app]) <= 3, `复制提示宽度 ${box.width}`)
   await page.clock.fastForward(600)
   await status.getByText('拷贝成功').waitFor({ state: 'hidden' })
 }
@@ -268,6 +299,12 @@ export function testHomepage(app, extra) {
       viewport: { width: 320, height: 568 },
     })
     await run('复制提示经过视口顶边', checkMessage)
+    if (app !== 'react') {
+      await run('复制提示避开窄屏上排装饰', clearance, {
+        viewport: { width: 390, height: 844 },
+        reducedMotion: 'reduce',
+      })
+    }
     await run('缺少剪贴板、乱序及续时', retry, { reducedMotion: 'reduce' })
     await run('键盘气泡随视口重排', async (page, url) => {
       await page.goto(url)

@@ -11,6 +11,13 @@ import { versions } from '@about-me/profile'
       </svg>
       HTML
     </a>
+    <span aria-current="page">
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M0 2h5l7 12L19 2h5L12 23Z" fill="#21c891" />
+        <path d="M5 2h4l3 5 3-5h4l-7 12Z" fill="#29466a" />
+      </svg>
+      Vue3
+    </span>
     <a :href="versions.react">
       <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" color="#1679cf">
         <g stroke="currentColor" fill="none" stroke-width="1.55">
@@ -22,12 +29,5 @@ import { versions } from '@about-me/profile'
       </svg>
       React
     </a>
-    <span aria-current="page">
-      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M0 2h5l7 12L19 2h5L12 23Z" fill="#21c891" />
-        <path d="M5 2h4l3 5 3-5h4l-7 12Z" fill="#29466a" />
-      </svg>
-      Vue3
-    </span>
   </nav>
 </template>

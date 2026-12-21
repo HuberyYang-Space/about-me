@@ -4,7 +4,8 @@
 
 - [个人资料](../packages/profile/src/index.ts)统一维护姓名、介绍、联系方式、社交、站点和版本链接。[站点交互](../packages/profile/src/site-links.ts)处理鼠标、键盘和触控提示，Vue3 在链接激活时接入镜片动效。[复制反馈控制器](../packages/profile/src/clipboard.ts)统一处理异步返回顺序、提示定位、续时和卸载清理。内容会随构建公开，不要填写私密资料。
 - [公共资源](../packages/assets/)提供 WebP 头像、字体、站点图标、SVG 和字体许可证。[原始设计素材](../artwork/)不参与发布。
-- 三端共用[首屏布局](../packages/styles/src/layout.css)和[复制反馈](../packages/styles/src/feedback.css)。卡片宽度上限 450px，左右各留 16px，默认高度 526px，垂直居中并至少留出 70px 给导航。装饰所需的额外高度通过第四行 `--extra` 提供，不参与首屏居中。Vue3 使用[玻璃卡片样式](../apps/vue3/src/style/glass.css)和 Anton 字体，React 在应用内维护终端样式和 SVG 点阵字形。
+- 三端共用[首屏布局](../packages/styles/src/layout.css)和[复制反馈](../packages/styles/src/feedback.css)。导航固定为 HTML、Vue3、React，图标使用文字左侧预留空间。三站分别定义成功提示外观和入退场时长，共享控制器区分成功、失败与普通信息。
+- 卡片宽度上限 450px，左右各留 16px，默认高度 526px，垂直居中并至少留出 70px 给导航。装饰所需的额外高度通过第四行 `--extra` 提供，不参与首屏居中。Vue3 使用[玻璃卡片样式](../apps/vue3/src/style/glass.css)和 Anton 字体，React 在应用内维护终端样式和 SVG 点阵字形。
 
 ## 三端入口
 

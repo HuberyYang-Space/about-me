@@ -356,10 +356,13 @@ async function checkTouchLinks(browser, url) {
   }
 }
 
-testSites('三站卡片以首屏为中心，矮屏从 70px 开始', { reducedMotion: 'reduce' }, async (page, url, app) => {
+const tabPositions = new Map()
+testSites('三站导航文字对齐，卡片以首屏为中心，矮屏从 70px 开始', { reducedMotion: 'reduce' }, async (page, url, app) => {
   await page.goto(url)
   await page.locator('.info_card').waitFor()
   await page.evaluate(() => document.fonts.ready)
+  const current = page.locator('nav [aria-current="page"]')
+  assert.equal((await current.textContent()).trim(), { html: 'HTML', react: 'React', vue3: 'Vue3' }[app])
   for (const [width, height] of [
     [320, 568],
     [375, 667],
@@ -383,16 +386,51 @@ testSites('三站卡片以首屏为中心，矮屏从 70px 开始', { reducedMot
     }, `${width}×${height}`)
     const nav = await page.locator('nav').boundingBox()
     assert(nav.y + nav.height <= y)
+    const tabs = await page.locator('nav > *').evaluateAll(items => items.map((item) => {
+      // 同一行内零尺寸元素的底边就是字体基线，图标不能参与测量。
+      const text = item.lastChild
+      const word = document.createElement('div')
+      const marker = document.createElement('i')
+      marker.style.display = 'inline-block'
+      item.append(word)
+      word.append(text, marker)
+      const box = word.getBoundingClientRect()
+      const baseline = marker.getBoundingClientRect().top
+      word.replaceWith(text)
+      return {
+        name: text.textContent.trim(),
+        x: box.left + box.width / 2,
+        baseline,
+      }
+    }))
+    assert.deepEqual(tabs.map(t => t.name), ['HTML', 'Vue3', 'React'])
+    assert.equal(nav.x, width <= 750
+      ? 12
+      : 20)
+    assert.equal(nav.y, width <= 750
+      ? 10
+      : 16)
+    const samples = [
+      ...(tabPositions.get(width) ?? []),
+      tabs,
+    ]
+    for (const [i, tab] of tabs.entries()) {
+      for (const axis of ['x', 'baseline']) {
+        const values = samples.map(row => row[i][axis])
+        assert(Math.max(...values) - Math.min(...values) <= 1, `${width} ${tab.name} ${axis} 偏移 ${values}`)
+      }
+    }
+    tabPositions.set(width, samples)
   }
   if (app === 'react') {
-  // 模拟较宽的系统字体，确保导航换行时仍能放进预留的 70px。
+    // 模拟较宽的系统字体，确保导航换行时仍能放进预留的 70px。
     await page.setViewportSize({ width: 320, height: 568 })
     await page.addStyleTag({ content: '.versions { letter-spacing: 2px; max-width: 200px }' })
     const nav = await page.locator('nav').boundingBox()
     const card = await page.locator('.info_card').boundingBox()
-    const current = await page.locator('nav [aria-current]').boundingBox()
+    const active = await current.boundingBox()
     const last = await page.locator('nav a').last().boundingBox()
-    assert(last.y >= current.y + current.height, '应覆盖导航折行')
+    assert(active.y >= last.y + last.height, '应覆盖导航折行')
     assert.equal(card.y, 70, '导航折行不应下推卡片')
     assert(nav.y + nav.height <= card.y)
     assert(await page.locator('nav > *').evaluateAll(els => els.every(el => el.getBoundingClientRect().bottom <= 70)))

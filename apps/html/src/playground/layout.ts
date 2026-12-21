@@ -115,14 +115,21 @@ export function arrange(card: HTMLElement) {
       const u = unit
       const gy = lower
         ? foot + 80 * u
-        : 52 + (top - 52) / 2
+        : (top + 62) / 2
       const h = lower
         ? 110 * u
-        : top - 52
+        : top - 62
       const b = Math.min(1.18, u, h / 105)
-      put('star', w * 0.177, gy + 4, 87 * b, -8)
-      put('ball', w * 0.448, gy + 10, 45 * b, 0)
-      put('hoop', w * 0.765, gy, 85 * b, 7)
+      // 上排中间给票券留空，篮球靠近卡片上沿。
+      const ball = lower
+        ? 45 * b
+        : Math.min(45 * b, (top - 124) * 0.72)
+      const ballY = lower
+        ? gy + 10
+        : top - ball * 0.75
+      put('star', w * 0.15, gy + 4, 87 * b, -8)
+      put('ball', w * 0.448, ballY, ball, 0)
+      put('hoop', w * 0.85, gy, 85 * b, 7)
       const dy = foot + (lower
         ? 135 * u
         : 0)

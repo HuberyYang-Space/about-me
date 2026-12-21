@@ -60,7 +60,6 @@
   scale: 0.93;
 }
 .signal svg {
-  display: block;
   flex: none;
 }
 .ether {
@@ -70,18 +69,6 @@
   width: 100%;
   height: 100%;
   touch-action: pan-y;
-}
-.switchboard,
-.legal {
-  position: absolute;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  font: 12px/1 var(--mono);
-  color: var(--soft);
-}
-.switchboard [aria-current] {
-  box-shadow: inset 0 0 0 1px var(--a24);
 }
 .switchboard :is(button, a):hover,
 .legal a:hover {
@@ -137,23 +124,13 @@
 [hidden] {
   display: none !important;
 }
-.switchboard {
-  top: 19px;
-  left: 20px;
-  min-height: 36px;
-  align-items: stretch;
-  max-width: calc(100% - 32px);
-  border: 1px solid var(--a50);
+.page-header .switchboard {
+  z-index: 2;
+  font: bold 13px/20px var(--mono);
+  color: var(--soft);
   background: #030a08f5;
-}
-.switchboard :is(button, a) {
-  padding: 0 13px;
-  min-height: 0;
-  font-weight: bold;
-}
-.switchboard svg {
-  width: 17px;
-  height: 17px;
+  box-shadow: inset 0 0 0 1px var(--a50);
+  padding-block: 6px 4px;
 }
 .switchboard [aria-current],
 .switchboard [aria-current]:hover {
@@ -162,6 +139,9 @@
 }
 .legal {
   position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
   grid-row: 3;
   align-self: end;
   justify-self: start;
@@ -541,6 +521,9 @@ h1 svg {
   stroke: var(--soft);
   stroke-width: 1.6;
 }
+.connect .record {
+  cursor: pointer;
+}
 .connect .record:hover {
   color: var(--a);
   background: var(--a12);
@@ -710,14 +693,20 @@ h1 svg {
   appearance: none;
   border-radius: 0;
 }
+.command i,
+[data-result='success'] span::after {
+  background: var(--a);
+  box-shadow: 0 0 7px var(--a50);
+}
+.command i,
+.is-visible[data-result='success'] span::after {
+  animation: ttyBlink 1.15s steps(1) infinite;
+}
 .command i {
   position: absolute;
   left: 39px;
   width: 9px;
   height: 18px;
-  background: var(--a);
-  box-shadow: 0 0 7px var(--a50);
-  animation: ttyBlink 1.15s steps(1) infinite;
   pointer-events: none;
 }
 .command input:focus + i,
@@ -1038,9 +1027,6 @@ h1 svg {
     justify-self: center;
     margin: 12px 0 16px;
   }
-  .switchboard {
-    left: 16px;
-  }
 }
 @container (max-width:390px) {
   .status {
@@ -1142,14 +1128,44 @@ body {
   background: #010504;
 }
 
-.copy-feedback {
-  z-index: 15;
-}
-.copy-feedback:not(.is-error) span {
+.copy-feedback:not([data-result='error']) span {
   background: #061720;
   border: 1px solid var(--frame);
   color: var(--lit);
   border-radius: 0;
+}
+.signal [data-result='success'] span {
+  --enter: 0.26s ease-out;
+  --exit: 0.2s;
+  min-width: 156px;
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+[data-result='success'] span::before {
+  content: '[OK]' / '';
+  color: var(--a);
+  font: bold 14px var(--mono);
+  letter-spacing: 0;
+}
+[data-result='success'] span::after {
+  content: '';
+  width: 7px;
+  height: 14px;
+}
+.is-visible[data-result='success'] span::before {
+  animation: decode 230ms steps(1);
+}
+@keyframes decode {
+  from {
+    content: '[01]' / '';
+  }
+  33% {
+    content: '[11]' / '';
+  }
+  66% {
+    content: '[O1]' / '';
+  }
 }
 .signal :focus-visible:not(input) {
   outline: 2px solid var(--cyan);
@@ -1174,11 +1190,6 @@ h1 span {
   font-size: 11px;
 }
 
-@container (max-width:390px) {
-  .switchboard {
-    flex-wrap: wrap;
-  }
-}
 .shell-open .command {
   margin-top: 388px;
 }

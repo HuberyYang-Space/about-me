@@ -24,11 +24,11 @@ export function createFeedback(header: HTMLElement, feedback: HTMLElement) {
     clearTimeout(timer)
     hide()
   }
-  function show(text: string, failed = false) {
+  function show(text: string, result: 'success' | 'error' | 'info' = 'info') {
     attempt++
     clearTimeout(timer)
     message.textContent = text
-    feedback.classList.toggle('is-error', failed)
+    feedback.dataset.result = result
     position()
     feedback.classList.add('is-visible')
     timer = window.setTimeout(hide, 2000)
@@ -44,7 +44,7 @@ export function createFeedback(header: HTMLElement, feedback: HTMLElement) {
     }
     // 权限弹窗可能晚于下一次操作或组件卸载返回。
     if (current === attempt)
-      show(failed ? '复制失败，请手动选择' : '拷贝成功', failed)
+      show(failed ? '复制失败，请手动选择' : '拷贝成功', failed ? 'error' : 'success')
   }
   function dispose() {
     clear()

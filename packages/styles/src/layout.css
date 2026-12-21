@@ -10,6 +10,11 @@ main {
 }
 
 .page-header {
+  --inset: 20px;
+  place-self: start;
+  width: min(316px, 100% - 2 * var(--inset));
+  margin-left: var(--inset);
+  padding-top: 16px;
   min-height: 70px;
 }
 
@@ -21,4 +26,36 @@ main {
 .info_card {
   width: min(450px, 100%);
   margin-inline: auto;
+}
+
+/* 三列共用文字中心，图标占用左侧预留空间，不参与文字居中。 */
+.page-header nav {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  height: 46px;
+  padding: 1px 5px;
+  font: 750 min(0.875rem, 5vw, 16px)/20px system-ui;
+}
+
+.page-header nav > * {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: 18px;
+  flex: 1 0 33%;
+  gap: 0;
+}
+
+.page-header nav svg {
+  width: 18px;
+  height: 18px;
+  margin: 0 6px 0 -24px;
+}
+
+@media (max-width: 750px) {
+  .page-header {
+    --inset: 12px;
+    padding-top: 10px;
+  }
 }

@@ -42,13 +42,52 @@ button,
   grid-template: 100% / 100%;
   place-items: center;
 }
-.page-header {
-  place-self: start;
+[data-result='success'] span {
+  --enter: 435ms cubic-bezier(0.22, 0.85, 0.36, 1.24);
+  --exit: 248ms;
+  min-width: 131px;
+  gap: 19px;
+  background: repeating-linear-gradient(var(--black) 0 4px, transparent 4px 7px) 43px center/1px 34px no-repeat
+    var(--sun);
+  color: var(--black);
+  border: 2px solid;
+  border-radius: 10px;
+  box-shadow: 3px 3px var(--pad);
+  font-weight: 800;
+  rotate: -2deg;
 }
-.copy-feedback {
-  top: 0;
-  translate: 0 var(--feedback-top);
-  z-index: 10;
+[data-result='success'] span::before {
+  content: '✓' / '';
+  background: var(--mint);
+  border: 2px solid;
+  border-radius: 50%;
+  flex: none;
+  width: 23px;
+  text-align: center;
+  line-height: 19px;
+  box-shadow: 1px 1px;
+}
+[data-result='success'] span::after {
+  content: '✦' / '';
+  position: absolute;
+  top: -14px;
+  right: -10px;
+  color: var(--paper);
+  font-size: 25px;
+  -webkit-text-stroke: 1.5px var(--black);
+}
+.is-visible[data-result='success'] span::after {
+  animation: sparkle 440ms 155ms both;
+}
+@keyframes sparkle {
+  from {
+    scale: 0;
+    rotate: -22deg;
+  }
+  55% {
+    scale: 1.19;
+    rotate: 9deg;
+  }
 }
 main {
   --black: #201e23;
@@ -97,28 +136,41 @@ main::after {
   z-index: -1;
 }
 nav {
-  flex-wrap: wrap;
-  position: relative;
-  margin: 21px 0 0 2.7vw;
-  display: flex;
-  align-items: center;
   z-index: 4;
-  font-size: 0.8125rem;
-  gap: 4px;
-  font-weight: 750;
-  letter-spacing: -0.025em;
   color: var(--type);
   transition: color 0.42s;
 }
-nav :is(a, strong) {
-  border-radius: 9px;
-  display: grid;
-  align-items: center;
-  height: 33px;
-  padding: 0 13px;
+nav > * {
+  isolation: isolate;
+  position: relative;
 }
 nav a:hover {
   transform: translateY(-2px);
+}
+nav > *::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 5px 1px 5px 19px;
+  border-radius: 9px;
+  transition:
+    background-color 0.24s,
+    box-shadow 0.28s;
+}
+nav strong,
+nav a:is(:hover, :focus-visible) {
+  color: var(--black);
+}
+nav strong::before,
+nav a:is(:hover, :focus-visible)::before {
+  background: var(--paper);
+  box-shadow:
+    inset 0 0 0 2px,
+    3px 3px;
+}
+nav strong::before {
+  background: var(--sun);
+  rotate: -3deg;
 }
 article {
   position: relative;
@@ -219,20 +271,6 @@ article {
 }
 .jump .svg {
   fill: currentColor;
-}
-nav strong,
-nav a:hover {
-  background: var(--paper);
-  box-shadow:
-    0 0 0 2px,
-    3px 3px 0 1px;
-  color: var(--black);
-}
-nav strong {
-  background: var(--sun);
-  transform: rotate(-3deg);
-  font: 900 0.875rem/1 monospace;
-  margin-right: 7px;
 }
 .bar {
   background: var(--tone);
@@ -484,17 +522,6 @@ nav strong {
     opacity: 1;
   }
 }
-@media (max-width: 750px) {
-  nav {
-    margin: 12px 0 0 16px;
-    font-size: 0.75rem;
-    gap: 1px;
-  }
-  nav :is(a, strong) {
-    height: 30px;
-    padding: 0 10px;
-  }
-}
 @container (max-width: 372px) {
   .details span {
     margin: 0 0.42em;
@@ -592,10 +619,10 @@ nav strong {
       0 15px 55px -13px color-mix(in srgb, var(--tone) 25%, transparent);
   }
 }
-[data-desk^='n'] main nav strong {
+[data-desk^='n'] main nav strong::before {
   box-shadow:
-    0 0 0 2px var(--black),
-    3px 3px 0 1px var(--tone);
+    inset 0 0 0 2px,
+    3px 3px var(--tone);
 }
 [data-desk^='n'] main .details p:nth-child(n + 2) svg {
   stroke: var(--black);

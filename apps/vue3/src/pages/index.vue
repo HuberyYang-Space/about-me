@@ -56,7 +56,7 @@ onMounted(() => {
       link.style.removeProperty('--y')
     }
   })
-  notice = createFeedback(navigation.value!, feedback.value!)
+  notice = createFeedback(navigation.value!.querySelector('nav')!, feedback.value!)
 
   let release: (() => void) | undefined
   const start = performance.now()
