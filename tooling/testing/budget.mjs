@@ -63,8 +63,9 @@ export function verifyBudget(app, entries, html = '') {
   budget(style, 6000, entries.filter(entry => !scene.includes(entry)))
   if (scene.length)
     budget(style, 2500, scene)
+  if (app !== 'vue3')
+    assert(!entries.some(({ file }) => font.test(file)), `${app} 不应包含字体`)
   if (app === 'html') {
-    assert(!entries.some(({ file }) => font.test(file)), 'HTML 不应包含字体')
     const lazy = entries.filter(({ file }) => /^assets\/scene-[\w-]+\.js$/.test(file))
     assert(!lazy.some(({ file }) => html.includes(basename(file))), '装饰不应预载')
     if (lazy.length)
@@ -80,7 +81,8 @@ export function verifyBudget(app, entries, html = '') {
     budget(all, 30000, initial)
   }
   else {
-    budget(font, 24000)
+    if (app === 'vue3')
+      budget(font, 24000)
     budget(script, js)
   }
   return budget(all, total)

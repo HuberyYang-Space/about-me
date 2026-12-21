@@ -17,7 +17,7 @@ for (const [app, script, total] of [
 ]) {
   test(`${app} 必需资源、单项预算与总预算边界`, () => {
     const budgets = { ...limits, 'index.js': script }
-    if (app === 'html')
+    if (app !== 'vue3')
       delete budgets['font.woff2']
     const files = Object.keys(budgets).map(file => ({ file, size: 1 }))
     for (const entry of files) {
@@ -35,6 +35,12 @@ for (const [app, script, total] of [
       ...files,
       { file: 'avatar2.webp', size: 1 },
     ]), /一个头像/)
+    if (app === 'react') {
+      assert.throws(() => verifyBudget(app, [
+        ...files,
+        { file: 'old.woff2', size: 1 },
+      ]), /字体/)
+    }
     const measureTotal = size => verifyBudget(app, [
       ...files,
       { file: 'other', size: size - files.length },
@@ -75,7 +81,7 @@ test('只有 Vue3 首屏后加载的装饰样式单列预算，仍计入完整�
   ]), /100000 B/)
   for (const app of ['html', 'react']) {
     assert.throws(() => verifyBudget(app, [
-      ...base.filter(item => app !== 'html' || item.file !== 'font.woff2'),
+      ...base.filter(item => app === 'vue3' || item.file !== 'font.woff2'),
       scene,
       { file: 'index.js', size: 1 },
     ]), /6000 B/)

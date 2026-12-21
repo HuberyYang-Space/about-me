@@ -47,6 +47,14 @@ test('三端资料、原生入口、资源和快速折返保持一致', async (t
         await settle(first)
         assert.equal(await first.evaluate(el => getComputedStyle(el).transform), 'none')
       }
+      else if (app === 'react') {
+        await page.keyboard.press('Escape')
+        await page.locator('.site-links a').first().hover()
+        await page.locator('.site-links .is-open span').waitFor()
+        await page.mouse.move(0, 0)
+        // 激活标记先解除，气泡仍有淡出过程。
+        await page.locator('.site-links a').first().locator('span').waitFor({ state: 'hidden' })
+      }
       else {
         const card = page.locator('.info_card')
         const layers = page.locator('.circle')
@@ -69,7 +77,7 @@ test('三端资料、原生入口、资源和快速折返保持一致', async (t
         assert.deepEqual(await transforms(), before)
         assert(await page.locator('.bottom a').evaluateAll(links => links.every(link => getComputedStyle(link).transform === 'none')))
       }
-      await checkSiteLinks(page)
+      await checkSiteLinks(page, app)
       await checkTouchLinks(browser, page.url())
       for (const mode of ['no-preference', 'reduce'])
         await checkShortViewport(page, mode)
@@ -231,7 +239,7 @@ async function checkShortViewport(page, reducedMotion) {
   assert(tip && tip.y >= 0 && tip.y + tip.height <= 568, `${reducedMotion} 下气泡应完整显示`)
 }
 
-async function checkSiteLinks(page) {
+async function checkSiteLinks(page, app) {
   const links = page.locator('.site-links a')
   const tip = page.locator('.site-links span:visible')
   assert.equal(await tip.count(), 0)
@@ -245,8 +253,17 @@ async function checkSiteLinks(page) {
   const label = await tip.boundingBox()
   await page.mouse.move(icon.x + icon.width / 2, icon.y + icon.height + 3)
   assert.equal(await tip.count(), 1, '指针经过图标与气泡的间隙时应保持可见')
-  await page.mouse.move(label.x + label.width / 2, label.y + label.height / 2)
-  assert.equal(await tip.count(), 1)
+  if (app === 'react') {
+    const social = page.locator('.social-buttons-container a').nth(1)
+    const rect = await social.boundingBox()
+    await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2)
+    assert(await social.locator('span').isVisible(), '上排中心不应被下排提示遮挡')
+    await forest.hover()
+  }
+  else {
+    await page.mouse.move(label.x + label.width / 2, label.y + label.height / 2)
+    assert.equal(await tip.count(), 1)
+  }
   await page.keyboard.press('Escape')
   await tip.waitFor({ state: 'hidden' })
   await page.mouse.move(10, 10)
@@ -374,7 +391,7 @@ test('三站卡片以首屏为中心，矮屏从 70px 开始', async (t) => {
       if (app === 'react') {
         // 模拟较宽的系统字体，确保导航换行时仍能放进预留的 70px。
         await page.setViewportSize({ width: 320, height: 568 })
-        await page.addStyleTag({ content: '.versions { letter-spacing: 2px }' })
+        await page.addStyleTag({ content: '.versions { letter-spacing: 2px; max-width: 200px }' })
         const nav = await page.locator('nav').boundingBox()
         const card = await page.locator('.info_card').boundingBox()
         const current = await page.locator('nav [aria-current]').boundingBox()
@@ -382,6 +399,7 @@ test('三站卡片以首屏为中心，矮屏从 70px 开始', async (t) => {
         assert(last.y >= current.y + current.height, '应覆盖导航折行')
         assert.equal(card.y, 70, '导航折行不应下推卡片')
         assert(nav.y + nav.height <= card.y)
+        assert(await page.locator('nav > *').evaluateAll(els => els.every(el => el.getBoundingClientRect().bottom <= 70)))
       }
     })
   }

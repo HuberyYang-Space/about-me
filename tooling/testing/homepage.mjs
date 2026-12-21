@@ -7,6 +7,8 @@ import { avatarTraffic, checkBudget } from './budget.mjs'
 async function layout(page, url, app) {
   await page.goto(url)
   await page.locator('.title').waitFor()
+  if (app === 'react')
+    await page.keyboard.press('Escape')
   for (const [width, height, zoom = 1] of [
     [320, 568],
     [360, 740],
@@ -28,10 +30,17 @@ async function layout(page, url, app) {
       const links = rect('.bottom')
       const nav = rect('nav')
       const footer = document.querySelector('.footer')
+      const records = [
+        ...document.querySelectorAll('.bio .record'),
+      ]
+      if (app === 'react' && document.documentElement.style.fontSize === '200%') {
+        if (Number.parseFloat(getComputedStyle(records[0]).fontSize) < 22 || records.some(el => el.scrollWidth > el.clientWidth + 1))
+          return false
+      }
       return document.documentElement.scrollWidth <= innerWidth
         && links.left >= 0
         && links.right <= innerWidth
-        && (app === 'html'
+        && (app !== 'vue3'
           ? (avatar.right <= title.left || avatar.bottom <= title.top) && title.right <= innerWidth
           : title.right <= avatar.left)
         && avatar.right <= innerWidth
@@ -60,11 +69,11 @@ async function fallback(page, url, app) {
     return route.abort()
   })
   await page.goto(url)
-  await page.locator(app === 'html'
+  await page.locator(app !== 'vue3'
     ? '.portrait'
     : '.circle5').getByText('HY').waitFor({ timeout: 3000 })
   await page.evaluate(() => document.fonts.ready)
-  assert.deepEqual(blocked, new Set(app === 'html'
+  assert.deepEqual(blocked, new Set(app !== 'vue3'
     ? ['avatar']
     : ['avatar', 'font']), '拦截头像和实际使用的字体')
   assert(await page.locator('h1').isVisible())
@@ -133,8 +142,8 @@ async function smoke(page, url, app) {
 
   await page.evaluate(() => document.fonts.ready)
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '窄屏横向溢出')
-  const controls = page.locator('nav a, .portrait, .dye button, .contact button:not(.stuck), .bottom a, .footer a')
-  assert.equal(await controls.count(), { html: 19, react: 17, vue3: 15 }[app])
+  const controls = page.locator('nav a, nav button, .min, .command input, .time, .portrait, .dye button, .contact button:not(.stuck), .bottom a, .footer a')
+  assert.equal(await controls.count(), { html: 19, react: 22, vue3: 15 }[app])
   for (const control of await controls.all()) {
     await page.keyboard.press('Tab')
     assert(await control.evaluate(el => el === document.activeElement), 'Tab 顺序异常')
@@ -250,7 +259,7 @@ export function testHomepage(app, extra) {
     })
     await run('窄屏、横屏、放大文字与触屏', layout, { deviceScaleFactor: 3, hasTouch: true, isMobile: true })
     await run('头像和字体不可用', fallback)
-    if (app !== 'html') {
+    if (app === 'vue3') {
       await run('圆环和头像按相同时序进出', checkLayers, {
         viewport: { width: 1000, height: 720 },
       })
