@@ -24,17 +24,13 @@
     "@about-me/assets": "workspace:*",
     "@about-me/profile": "workspace:*",
     "@about-me/styles": "workspace:*",
-    "@vueuse/core": "catalog:vue",
-    "vite-svg-loader": "catalog:vue",
     "vue": "catalog:vue",
     "vue-router": "catalog:vue"
   },
   "devDependencies": {
     "@antfu/eslint-config": "catalog:",
-    "@iconify-json/carbon": "catalog:vue",
     "@unocss/eslint-plugin": "catalog:unocss",
     "@unocss/preset-wind3": "catalog:unocss",
-    "@unocss/reset": "catalog:unocss",
     "@vitejs/plugin-vue": "catalog:vue",
     "eslint": "catalog:",
     "eslint-plugin-format": "catalog:",
@@ -46,6 +42,7 @@
     "vite": "catalog:",
     "vite-plugin-compression": "catalog:vue",
     "vite-plugin-vue-devtools": "catalog:vue",
+    "vite-svg-loader": "catalog:vue",
     "vue-tsc": "catalog:vue"
   }
 }

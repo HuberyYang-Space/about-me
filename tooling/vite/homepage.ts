@@ -1,7 +1,7 @@
 import type { Plugin } from 'vite'
 import { basename, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { userInfo } from '../../packages/profile/src/index.ts'
+import { profile, userInfo } from '../../packages/profile/src/index.ts'
 
 export const publicDir = fileURLToPath(new URL('../../packages/assets/public/', import.meta.url))
 
@@ -22,7 +22,8 @@ export function homepage(render?: (html: string) => string): Plugin {
         const page = html
           .replace(/<html\b/i, `<html data-site="${escapeHTML(site)}"`)
           .replaceAll('__ASSETS__/', path)
-          .replaceAll('__TITLE__', escapeHTML(userInfo.name))
+          .replaceAll('__TITLE__', () => escapeHTML(userInfo.name))
+          .replaceAll('__DESCRIPTION__', () => escapeHTML(`${profile.role} ${userInfo.name} 的个人主页，包含技术方向、兴趣爱好和社交链接。`))
         return render
           ? render(page)
           : page

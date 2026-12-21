@@ -1,36 +1,36 @@
 import type { Desk, Point } from './effects'
-import { cap, designs, expression, names, outline, smileys, sticker } from './art'
+import { expression, smileys } from './art'
+import { basketball } from './basketball'
 import { move as animate, clamp, effects } from './effects'
 import { reduce } from './layout'
 import { skate } from './skate'
+import { stickers } from './stickers'
 
 const { abs, min, max, hypot, floor } = Math
-export function play(desk: Desk, recolor: (el: HTMLElement) => void, night: () => void) {
-  const { page: scene, stage, get, props } = desk
+function setup(desk: Desk) {
+  const { page: scene, stage, get } = desk
   const one = (selector: string) => scene.querySelector<HTMLElement | SVGElement>(selector)!
 
-  const badge = document.createElement('button')
-  badge.className = 'stuck'
-  badge.type = 'button'
-  badge.ariaLabel = '把贴纸放回软盘'
-  one('.contact').append(badge)
   const status = document.createElement('div')
   status.className = 'alertbox'
   status.setAttribute('aria-live', 'polite')
   scene.append(status)
-  let scoreTimer = 0
+  const state = {
+    shooting: false,
+    printing: false,
+    lifting: false,
+    interrupted: false,
+  }
+  function finish(action: 'shooting' | 'printing') {
+    state[action] = false
+    if (!state.shooting && !state.printing)
+      state.interrupted = false
+  }
   // 中断时保留已发起的贴纸存取，静默完成余下步骤，跳过新的视觉反馈。
-  let skipFlight = false
   function move(...args: Parameters<typeof animate>) {
-    if (!skipFlight)
+    if (!state.interrupted)
       animate(...args)
   }
-  let score = 0
-  let run = false
-  let crank = false
-  let current = -1
-  let previous = -1
-  let index = 0
   const center = (el: Element): Point => {
     const a = el.getBoundingClientRect()
     const r = scene.getBoundingClientRect()
@@ -51,25 +51,14 @@ export function play(desk: Desk, recolor: (el: HTMLElement) => void, night: () =
       ],
       540,
     )
-  let active: HTMLButtonElement | undefined
-  const star = get('star')
-  const deck = get('skate')
   const ride = skate(desk, status, shades, center, pulse)
-  const { pop: burst, reset, start } = effects(desk, ride.frame)
+  const { pop: burst, reset, start } = effects(desk, ride)
   function pop(...args: Parameters<typeof burst>) {
-    if (!skipFlight)
+    if (!state.interrupted)
       burst(...args)
   }
-  function race(boost = false, origin?: Point) {
-    if (run || active === star)
-      return
-    ride.start(boost, undefined, origin)
-    if (ride.busy)
-      start()
-  }
-  let lifting = false
   function flight(svg: string, size: number, frames: number[][], ms: number, ease = 'linear') {
-    if (reduce.matches || skipFlight || document.hidden)
+    if (reduce.matches || state.interrupted || document.hidden)
       return Promise.resolve()
     const node = document.createElement('div')
     node.className = 'flyer'
@@ -96,10 +85,63 @@ export function play(desk: Desk, recolor: (el: HTMLElement) => void, night: () =
         r * t,
       ]
     })
+  let shadesTimer = 0
+  function shades(ms = 2300) {
+    clearTimeout(shadesTimer)
+    scene.classList.add('party')
+    shadesTimer = window.setTimeout(() => scene.classList.remove('party'), ms)
+  }
+
+  function resetEffects() {
+    clearTimeout(shadesTimer)
+    scene.classList.remove('party')
+    reset()
+    ride.reset()
+    state.interrupted = state.shooting || state.printing
+  }
+  return {
+    scene,
+    stage,
+    get,
+    one,
+    status,
+    state,
+    finish,
+    move,
+    pulse,
+    point,
+    center,
+    width,
+    flight,
+    arc,
+    pop,
+    ride,
+    shades,
+    start,
+    resetEffects,
+  }
+}
+export type Motion = ReturnType<typeof setup>
+
+export function play(desk: Desk, recolor: (el: HTMLElement) => void, night: () => void) {
+  const motion = setup(desk)
+  const { stage, get, one, state, move, pulse, point, center, pop, ride, start, scene, resetEffects } = motion
+  const { props } = desk
+  const { shoot, dribble, clearScore } = basketball(motion)
+  const { badge, prize, archive, swap } = stickers(motion)
+  let active: HTMLButtonElement | undefined
+  const star = get('star')
+  const deck = get('skate')
+  function race(boost = false, origin?: Point) {
+    if (state.shooting || active === star)
+      return
+    ride.start(boost, undefined, origin)
+    if (ride.busy)
+      start()
+  }
   const leaf = one('.mood')
   let mood = 0
   let turnTimer = 0
-  let shadesTimer = 0
   function flip(rapid = false) {
     const next = Math.random() < 0.042
       ? 7
@@ -151,358 +193,6 @@ export function play(desk: Desk, recolor: (el: HTMLElement) => void, night: () =
       pulse(plate, 1.09)
     if (next === 7 && !rapid)
       pop(...point('flip'), 17)
-  }
-  function shades(ms = 2300) {
-    clearTimeout(shadesTimer)
-    scene.classList.add('party')
-    shadesTimer = window.setTimeout(() => scene.classList.remove('party'), ms)
-  }
-  function dribble() {
-    if (run || ride.busy)
-      return
-    const ball = get('ball')
-    if (reduce.matches) {
-      ball.style.rotate = ball.style.rotate === '80deg'
-        ? '0deg'
-        : '80deg'
-      return
-    }
-    run = true
-    const limit = stage.small
-      ? min(22, width('ball') * 0.42)
-      : width('ball') * 0.95
-    const frames: Keyframe[] = []
-    for (let i = 0; i <= 48; i++) {
-      const t = i / 48
-      const q = (t * 3) % 1
-      const k = q < 0.5
-        ? q * 2
-        : 2 - 2 * q
-      frames.push({
-        translate: `-50% calc(-50% + ${limit * k * k * (1.05 - 0.6 * t)}px)`,
-        scale: k > 0.88
-          ? '1.11 .86'
-          : '1',
-        rotate: `${t * 355}deg`,
-      })
-    }
-    ball
-      .animate(frames, { duration: 1020 })
-      .finished
-      .catch(() => {})
-      .then(() => {
-        run = false
-        if (!run && !crank)
-          skipFlight = false
-      })
-  }
-
-  function flipScore(add: number) {
-    if (skipFlight)
-      return
-    const before = score
-    score += add
-    if (floor(before / 6) !== floor(score / 6)) {
-      const face = floor(score / 6) % 3
-
-      one('.grin').setAttribute(
-        'd',
-        ['M72 100q20 36 48 0m-52 2 7-5m41 0 8 5', 'M78 110q24 8 36-11m-5-1 10 3', 'M76 101q19 6 40 0q-20 43-40 0Z'][
-          face
-        ],
-      )
-      pulse(get('star'))
-    }
-    if (add === 3)
-      shades(2550)
-    status.textContent = `命中 ${add} 分，当前 ${score} 分`
-    const b = document.createElement('div')
-    const [x, y] = point('hoop')
-    b.className = 'score'
-    b.textContent = `+${add}`
-    b.setAttribute('aria-hidden', 'true')
-    b.style.left = `${x + width('hoop') * 0.43}px`
-    b.style.top = `${y - width('hoop') * 0.26}px`
-    scene.querySelector('.score')?.remove()
-    scene.append(b)
-    if (reduce.matches) {
-      clearTimeout(scoreTimer)
-      scoreTimer = window.setTimeout(() => b.remove(), 910)
-    }
-    else {
-      b.animate(
-        [
-          { scale: 0.3, opacity: 0 },
-          { scale: 1.23, opacity: 1, offset: 0.26 },
-          { scale: 1, opacity: 1, offset: 0.6 },
-          { scale: 1, translate: '-50% -134%', opacity: 0 },
-        ],
-        { duration: 960 },
-      )
-        .finished
-        .catch(() => {})
-        .then(() => b.remove())
-    }
-  }
-  async function shoot(add = 2, drop?: Point) {
-    if (run || ride.busy)
-      return
-    run = true
-    const ball = get('ball')
-    const bx = width('ball')
-    const at = drop || point('ball')
-    const rim = point('hoop')
-    rim[0] -= width('hoop') * 0.021
-    rim[1] += width('hoop') * 0.04
-    const hoopScale = min(1, (width('hoop') * 0.47) / bx)
-    ball.classList.add('ghost')
-    move(one('.starbody'), [
-      { scale: '1' },
-      { scale: '1.16 .8' },
-      { scale: '.92 1.11' },
-      { scale: '1' },
-    ], 520)
-    if (!drop) {
-      const [sx, sy] = center(star)
-      const hand = [sx + width('star') * 0.35, sy - width('star') * 0.23]
-      await flight(ball.innerHTML, bx, arc(at, hand, 14, 65), 180)
-      move(star, [
-        { translate: '-50% -50%' },
-        { translate: '-50% -77%' },
-        { translate: '-50% -50%' },
-      ], 525)
-      await flight(
-        ball.innerHTML,
-        bx,
-        arc(hand, rim, min(rim[1] * 0.51, stage.small ? 36 : 87), add === 3
-          ? 600
-          : 345, 1, hoopScale),
-        add === 3
-          ? 710
-          : 530,
-      )
-    }
-    else {
-      await flight(ball.innerHTML, bx, arc(at, rim, 26, 60, 1, hoopScale), 175)
-    }
-    move(one('.net'), [
-      { scale: '1' },
-      { scale: '.86 1.43' },
-      { scale: '1.15 .89' },
-      { scale: '1' },
-    ], 585)
-    flipScore(add)
-    pop(...rim, add === 3
-      ? 33
-      : 17)
-    const resting = point('ball')
-    const below = [rim[0], rim[1] + width('hoop') * 0.43]
-    await flight(ball.innerHTML, bx, arc(rim, below, 0, 70, hoopScale, 0.83), 140, 'ease-in')
-    const ground = [resting[0], resting[1] + (stage.small
-      ? 2
-      : min(40, bx * 0.65))]
-    await flight(ball.innerHTML, bx, arc(below, ground, 0, 160, 0.83, 1), 202, 'ease-in')
-    await flight(ball.innerHTML, bx, arc(ground, resting, 14, 75), 215, 'ease-out')
-    ball.classList.remove('ghost')
-    pulse(ball, 1.08)
-    run = false
-    if (!run && !crank)
-      skipFlight = false
-  }
-  function mount(i: number) {
-    current = i
-    badge.innerHTML = i < 0
-      ? ''
-      : sticker(i)
-    if (i >= 0) {
-      badge.ariaLabel = `${names[i]}，点击收回软盘`
-      pulse(badge, 1.27)
-      status.textContent = `已贴上${names[i]}`
-    }
-  }
-  function record(i: number) {
-    previous = i
-    one('.saved').innerHTML = i < 0
-      ? ''
-      : `<g transform="translate(43 63) scale(.495)">${designs[i]}</g>`
-    const disk = get('floppy')
-    disk.ariaLabel = i < 0
-      ? '软盘，抽取第一张贴纸'
-      : `软盘，换回${names[i]}`
-    move(one('.slide'), [
-      { translate: '0' },
-      { translate: '-14px 0' },
-      { translate: '0' },
-    ], 480)
-    pulse(disk)
-  }
-  function landing() {
-    const c = badge.getBoundingClientRect()
-    const r = scene.getBoundingClientRect()
-    return [c.x - r.x + c.width / 2, c.y - r.y + c.height / 2]
-  }
-  async function storeCard(start?: Point) {
-    if (current < 0)
-      return
-    const i = current
-    const a = start || center(badge)
-    const sz = badge.offsetWidth
-    mount(-1)
-    await flight(sticker(i), sz, arc(a, point('floppy'), 28, 25, 1, 0.48), 366, 'ease-in-out')
-    record(i)
-  }
-  async function swap() {
-    if (crank || lifting)
-      return
-    if (previous < 0 && current < 0) {
-      pulse(get('floppy'))
-      move(one('.slide'), [
-        { translate: '0px' },
-        { translate: '-16px' },
-        { translate: '0px' },
-      ], 420)
-      return
-    }
-    crank = true
-    const i = previous
-    if (current >= 0)
-      await storeCard()
-    else record(-1)
-    if (i >= 0) {
-      await flight(sticker(i), badge.offsetWidth, arc(point('floppy'), landing(), 37, -348, 0.67, 1), 408)
-      mount(i)
-    }
-    crank = false
-    if (!run && !crank)
-      skipFlight = false
-  }
-  async function prize(drop?: Point) {
-    if (crank || lifting)
-      return
-    crank = true
-    const machine = get('machine')
-    const coin = get('coin')
-    const m = point('machine')
-    const mw = width('machine')
-    const slot = [m[0] - mw * 0.15, m[1] + mw * 0.31]
-    const chute = [m[0] + mw * 0.1, m[1] + mw * 0.42]
-    const sz = min(44, max(25, mw * 0.32))
-    const old = storeCard()
-    coin.classList.add('ghost')
-    await flight(
-      coin.innerHTML,
-      width('coin'),
-      arc(drop || point('coin'), slot, drop
-        ? 8
-        : stage.small ? 32 : 46, 356, 1, 0.28),
-      drop ? 205 : 380,
-      'ease-in',
-    )
-    coin.classList.remove('ghost')
-    move(coin, [
-      { scale: '0' },
-      { scale: '1.14' },
-      { scale: '1' },
-    ], 480)
-    await old
-    move(one('.turn'), [
-      { rotate: '0deg' },
-      { rotate: '360deg' },
-    ], 450)
-    move(
-      one('.balls'),
-      [
-        { translate: '0' },
-        { translate: '-5px -8px' },
-        { translate: '6px -3px' },
-        { translate: '-4px -6px' },
-        { translate: '0' },
-      ],
-      540,
-      'ease-in-out',
-    )
-    move(
-      machine,
-      [
-        { rotate: '5deg' },
-        { rotate: '-5deg' },
-        { rotate: '7deg' },
-        { rotate: '1deg' },
-        { rotate: '5deg' },
-      ],
-      465,
-    )
-    const stop = landing()
-    const bed = [
-      chute[0] + (stage.small
-        ? mw * 0.58
-        : -mw * 0.19),
-      min(stage.h - sz * 0.64, chute[1] + mw * 0.64),
-    ]
-    const split = [bed[0] + (stage.small
-      ? mw * 0.44
-      : -mw * 0.13), bed[1] - mw * 0.23]
-    await flight(
-      cap,
-      sz,
-      [
-        [...chute, 0],
-        [...chute, 0.15],
-        [...chute, 0.75],
-        ...arc(chute, bed, 12, 218, 0.75, 1),
-      ],
-      506,
-      'ease-in',
-    )
-    await flight(cap, sz, arc(bed, split, 38, 331, 1, 1.22), 362, 'ease-out')
-    pop(split[0], split[1], 18)
-    const i = index++ % designs.length
-    for (const k of [-1, 1]) {
-      const shell = outline(
-        k === 1
-          ? '<path fill="#fd7ba6" d="M6 47q41 24 88 0a44 44 0 1 1-88 0Z"/>'
-          : '<path fill="#fff6c5" d="M6 47A44 44 0 0 1 94 47q-44 20-88 0Z"/>',
-      )
-      flight(
-        shell,
-        sz,
-        [
-          [...split, 1.22],
-          [
-            split[0] + k * 29,
-            split[1] + k * 47,
-            1,
-            k * 110,
-          ],
-          [
-            split[0] + k * 58,
-            split[1] + k * 45 + 34,
-            0.5,
-            k * 199,
-            0,
-          ],
-        ],
-        466,
-      )
-    }
-    await flight(sticker(i), badge.offsetWidth, arc(split, stop, 24, -350, 0.65, 1), 420, 'ease-in-out')
-    mount(i)
-    if (previous < 0) {
-      pulse(get('floppy'))
-      get('floppy').ariaLabel = `软盘，收纳${names[i]}`
-    }
-    crank = false
-    if (!run && !crank)
-      skipFlight = false
-  }
-  async function archive(start?: Point) {
-    if (crank || current < 0)
-      return
-    crank = true
-    await storeCard(start)
-    crank = false
-    if (!run && !crank)
-      skipFlight = false
   }
   const disk = get('floppy')
   function action(el: HTMLElement) {
@@ -561,9 +251,13 @@ export function play(desk: Desk, recolor: (el: HTMLElement) => void, night: () =
     const origin = el === badge
       ? '0px'
       : '-50%'
-    const angle = Number.parseFloat(getComputedStyle(el).rotate) || 0
+    const style = getComputedStyle(el)
+    const originY = el === badge && style.translate === 'none'
+      ? '0px'
+      : '-50%'
+    const angle = Number.parseFloat(style.rotate) || 0
     const frames = Array.from({ length: 52 }, (_, i) => {
-      const translate = `calc(${origin} + ${x}px) calc(-50% + ${y}px)`
+      const translate = `calc(${origin} + ${x}px) calc(${originY} + ${y}px)`
       const rotate = `${clamp(x * 0.09, -14, 14) + angle * Math.min(1, i / 12)}deg`
       vx += (-89 * x - 10 * vx) / 60
       vy += (-89 * y - 10 * vy) / 60
@@ -581,15 +275,15 @@ export function play(desk: Desk, recolor: (el: HTMLElement) => void, night: () =
         e.button !== 0
         || !e.isPrimary
         || active
-        || ((run || ride.busy) && (el === star || el === get('ball') || el === deck))
-        || (crank && (el === badge || el === get('coin')))
+        || ((state.shooting || ride.busy) && (el === star || el === get('ball') || el === deck))
+        || (state.printing && (el === badge || el === get('coin')))
       ) {
         return
       }
       const id = e.pointerId
       active = el
       skip = false
-      lifting = el === badge
+      state.lifting = el === badge
       el.classList.remove('entry')
       el.setPointerCapture(id)
       const aim = target(el)
@@ -654,7 +348,7 @@ export function play(desk: Desk, recolor: (el: HTMLElement) => void, night: () =
         clearInterval(turnTimer)
         el.onpointermove = el.onpointerup = el.onpointercancel = el.onlostpointercapture = null
         active = cancel = undefined
-        lifting = false
+        state.lifting = false
         if (el.hasPointerCapture(id))
           el.releasePointerCapture(id)
         if (!ok)
@@ -721,15 +415,28 @@ export function play(desk: Desk, recolor: (el: HTMLElement) => void, night: () =
   let look: Point | null = null
   let frame = 0
   let stamp = 0
+  let origins: number[] | undefined
+  let dx = 0
+  let dy = 0
   function watch(t: number) {
     const dt = min(0.05, (t - stamp) / 1000)
     stamp = t
-    const dx = look
-      ? look[0] - star.offsetLeft
-      : 0
-    const dy = look
-      ? look[1] - star.offsetTop
-      : 0
+    // 装饰位置由 arrange 统一更新，每次布局只读取一次。
+    if (look) {
+      origins ??= [
+        star.offsetLeft,
+        star.offsetTop,
+        disk.offsetLeft,
+        disk.offsetTop,
+      ]
+      dx = look[0] - origins[0]
+      dy = look[1] - origins[1]
+      const x = look[0] - origins[2]
+      const y = look[1] - origins[3]
+      const scale = 3 / max(62, hypot(x, y))
+      diskEyes.style.translate = `${x * scale}px ${y * scale}px`
+      look = null
+    }
     const k = 1 / max(86, hypot(dx, dy))
     const f = 1 - Math.exp(-16 * dt)
     const tx = dx * k * 8.2
@@ -747,20 +454,17 @@ export function play(desk: Desk, recolor: (el: HTMLElement) => void, night: () =
       ? 0
       : requestAnimationFrame(watch)
   }
-  const pos = (e: MouseEvent): Point => [e.clientX, e.clientY + scrollY]
+  const pos = (e: MouseEvent): Point => [e.clientX, e.pageY]
   scene.onpointermove = (e) => {
     if (reduce.matches || e.pointerType === 'touch')
       return
     look = pos(e)
     if (!frame)
       frame = requestAnimationFrame(watch)
-    const dx = look[0] - disk.offsetLeft
-    const dy = look[1] - disk.offsetTop
-    const k = 3 / max(62, hypot(dx, dy))
-    diskEyes.style.translate = `${dx * k}px ${dy * k}px`
   }
   scene.onpointerleave = () => {
     look = null
+    dx = dy = 0
     diskEyes.style.translate = '0 0'
     if (!frame && !reduce.matches)
       frame = requestAnimationFrame(watch)
@@ -771,26 +475,20 @@ export function play(desk: Desk, recolor: (el: HTMLElement) => void, night: () =
   }
   stage.reset = () => {
     cancel?.()
-    reset()
-    ride.reset()
-    clearTimeout(shadesTimer)
-    clearTimeout(scoreTimer)
-    scene.querySelector('.score')?.remove()
-    scene.classList.remove('party')
+    resetEffects()
+    clearScore()
     cancelAnimationFrame(frame)
     frame = 0
-    eyeX = eyeY = 0
+    origins = undefined
+    dx = dy = eyeX = eyeY = 0
     look = null
     eyes.style.translate = gloss.style.translate = diskEyes.style.translate = ''
-    skipFlight = true
     const stopping = reduce.matches || document.hidden
     for (const a of scene.getAnimations({ subtree: true })) {
       const target = (a.effect as KeyframeEffect).target
       if (!(a instanceof CSSAnimation) && (target?.closest('.prop,.stuck,.flyer,.score') || (stopping && target?.closest('article'))))
         a.cancel()
     }
-    if (!run && !crank)
-      skipFlight = false
   }
   reduce.addEventListener('change', stage.reset)
   document.addEventListener('visibilitychange', () => {

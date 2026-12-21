@@ -269,6 +269,22 @@ export function testHomepage(app, extra) {
     })
     await run('复制提示经过视口顶边', checkMessage)
     await run('缺少剪贴板、乱序及续时', retry, { reducedMotion: 'reduce' })
+    await run('键盘气泡随视口重排', async (page, url) => {
+      await page.goto(url)
+      await page.keyboard.press('Tab')
+      const link = page.locator('.site-links a').first()
+      await link.focus()
+      const tip = link.locator('span')
+      await tip.waitFor({ state: 'visible', timeout: 1800 })
+      if (app === 'react')
+        assert.equal(await link.evaluate(el => getComputedStyle(el.parentElement, '::after').transitionDuration), '0s')
+      await page.setViewportSize({ width: 390, height: 540 })
+      await link.evaluate(el => el.scrollIntoView({ block: 'end' }))
+      await page.waitForFunction(() => {
+        const box = document.querySelector('.site-links .is-open span').getBoundingClientRect()
+        return box.top >= 0 && box.bottom <= innerHeight
+      }, null, { timeout: 1200 })
+    }, { reducedMotion: 'reduce' })
     await extra?.(run)
   })
 }

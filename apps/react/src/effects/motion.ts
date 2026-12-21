@@ -1,4 +1,5 @@
 import type { Matrix } from './matrix'
+import { alignHighlight, enableSiteLinks } from '@about-me/profile/site-links'
 import { clamp } from './matrix'
 import { forms } from './pixel-name'
 
@@ -20,25 +21,14 @@ export function bindMotion(host: HTMLElement, bg: Matrix, reduce: MediaQueryList
   let playing = false
   let release = 0
   const links = find('.ports')
-  // 气泡显隐由共享触控逻辑管理，投影只跟随最终激活项。
-  const observer = new MutationObserver(() => {
+  const disposeLinks = enableSiteLinks((link) => {
     clearTimeout(release)
-    const link = links.querySelector<HTMLElement>('.is-open')
-    if (!link) {
-      bg?.project(null)
-      return
-    }
+    alignHighlight(link)
     const row = link.parentElement!
-    const x = link.offsetLeft + link.offsetWidth / 2
-    row.style.setProperty('--px', `${x}px`)
-    bg?.project(link.querySelector('svg'), x < row.clientWidth * 0.48
+    bg?.project(link.querySelector('svg'), link.offsetLeft + link.offsetWidth / 2 < row.clientWidth * 0.48
       ? -1
       : 1)
-  })
-  observer.observe(links, {
-    attributes: true,
-    attributeFilter: ['class'],
-    subtree: true,
+    return () => bg?.project(null)
   })
   links.addEventListener('click', () => bg?.wave(), { signal })
 
@@ -104,7 +94,12 @@ export function bindMotion(host: HTMLElement, bg: Matrix, reduce: MediaQueryList
     }, { duration: 330, delay: 18 * i, easing: 'ease-out' })))
   }, { signal })
 
+  let bounds: DOMRect | undefined
+  function invalidate() {
+    bounds = undefined
+  }
   function resetTilt() {
+    invalidate()
     cancelAnimationFrame(tiltFrame)
     panel.classList.remove('tracking')
     bg?.focus(0)
@@ -114,7 +109,7 @@ export function bindMotion(host: HTMLElement, bg: Matrix, reduce: MediaQueryList
       return
     cancelAnimationFrame(tiltFrame)
     tiltFrame = requestAnimationFrame(() => {
-      const box = panel.parentElement!.getBoundingClientRect()
+      const box = bounds ??= panel.parentElement!.getBoundingClientRect()
       const x = clamp((e.clientX - box.left) / box.width)
       const y = clamp((e.clientY - box.top) / box.height)
       panel.classList.add('tracking')
@@ -128,6 +123,7 @@ export function bindMotion(host: HTMLElement, bg: Matrix, reduce: MediaQueryList
   panel.addEventListener('pointerleave', resetTilt, { signal })
   window.addEventListener('blur', resetTilt, { signal })
   window.addEventListener('resize', resetTilt, { signal })
+  window.addEventListener('scroll', invalidate, { passive: true, signal })
   function reset() {
     clearTimeout(release)
     bg?.project(null)
@@ -140,6 +136,11 @@ export function bindMotion(host: HTMLElement, bg: Matrix, reduce: MediaQueryList
   const entrance: Animation[] = []
   const ease = 'cubic-bezier(.16,.74,.18,1)'
   function stage(el: Element, frames: Keyframe[], delay: number, duration: number, easing = ease) {
+    // 透明控件不能接住用于跳过开场的点击，显示后保留原生操作。
+    if (frames[0].opacity === 0 && (el.matches('a') || el.querySelector('a, button, input'))) {
+      frames[0].pointerEvents = 'none'
+      frames.splice(1, 0, { pointerEvents: 'auto', offset: 0.06 })
+    }
     const run = el.animate(frames, {
       delay,
       duration,
@@ -266,7 +267,7 @@ export function bindMotion(host: HTMLElement, bg: Matrix, reduce: MediaQueryList
     dispose() {
       finishBoot()
       reset()
-      observer.disconnect()
+      disposeLinks()
       controller.abort()
     },
   }

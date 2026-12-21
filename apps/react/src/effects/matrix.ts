@@ -1,8 +1,10 @@
+import type { Point } from './projection'
+import { sampleIcon } from './projection'
+
 const tau = Math.PI * 2
 export function clamp(x: number, min = 0, max = 1) {
   return Math.max(min, Math.min(max, x))
 }
-type Point = [number, number, number, number, string]
 interface Drop {
   x: number
   font: string
@@ -153,9 +155,8 @@ export function createMatrix(canvas: HTMLCanvasElement, reduce: MediaQueryList) 
     }
     if (reduce.matches)
       return
+    const valid = () => request === requestId && !reduce.matches && !signal.aborted
     const show = (points: Point[]) => {
-      if (request !== requestId || reduce.matches)
-        return
       focusIcon = points
       iconAt = t
       iconEnd = Infinity
@@ -163,43 +164,16 @@ export function createMatrix(canvas: HTMLCanvasElement, reduce: MediaQueryList) 
       lastActive = performance.now()
       invalidate()
     }
-    if (cache.has(svg)) {
-      show(cache.get(svg)!)
-      return
+    const cached = cache.get(svg)
+    if (cached) {
+      show(cached)
     }
-    const src = svg.cloneNode(true) as SVGSVGElement
-    src.setAttribute('width', '120')
-    src.setAttribute('height', '120')
-    src.style.color = 'white'
-    const im = new Image()
-    im.onload = () => {
-      if (signal.aborted || request !== requestId || reduce.matches)
-        return
-      const sampled = document.createElement('canvas')
-      sampled.width = sampled.height = 120
-      const ctx = sampled.getContext('2d')
-      if (!ctx)
-        return
-      ctx.drawImage(im, 0, 0)
-      const pixels = ctx.getImageData(0, 0, 120, 120).data
-      const points: Point[] = []
-      for (let y = 2; y < 120; y += 4) {
-        for (let x = 2; x < 120; x += 4) {
-          if (pixels[4 * (120 * y + x) + 3] > 60) {
-            points.push([
-              x - 60,
-              y - 60,
-              rnd() - 0.5,
-              rnd() - 0.5,
-              chars[Math.floor(rnd() * chars.length)],
-            ])
-          }
-        }
-      }
-      cache.set(svg, points)
-      show(points)
+    else {
+      sampleIcon(svg, chars, valid, (points) => {
+        cache.set(svg, points)
+        show(points)
+      })
     }
-    im.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(src))}`
   }
   function projectFrame() {
     if (!focusIcon || reduce.matches)
@@ -237,13 +211,15 @@ export function createMatrix(canvas: HTMLCanvasElement, reduce: MediaQueryList) 
     for (const [x0, y0, sx, sy, symbol] of focusIcon) {
       const x1 = x0 + spread * 155 * sx
       const y1 = y0 + spread * 270 * sy
-      c.fillStyle = rgba(sx > 0.34
-        ? 1
-        : 0, (0.96 + 0.2 * sy) * strength)
+      c.fillStyle = sx > 0.34
+        ? '#39ec9b'
+        : '#64ffa1'
+      c.globalAlpha = Math.round(clamp((0.96 + 0.2 * sy) * strength) * 255) / 255
       if (!mobile && sx < 0.18)
         c.fillText(symbol, x1, y1)
       else c.fillRect(x1 - 1.6, y1 - 1.6, 3.15, 3.15)
     }
+    c.globalAlpha = 1
     c.rotate(t * 0.27)
     c.lineWidth = 0.8
     c.setLineDash([1, 4])
@@ -380,7 +356,8 @@ export function createMatrix(canvas: HTMLCanvasElement, reduce: MediaQueryList) 
       const k = Math.floor(head / spacing)
       const ink = color ? '#39ec9b' : '#64ffa1'
       g.font = font
-      g.globalAlpha = 1
+      let alpha = 1
+      g.globalAlpha = alpha
       if (front && f > 0.5)
         lightSpot(g, x, k * spacing, 16, color, 0.27 * f, 1.9)
       g.fillStyle = ink
@@ -407,7 +384,9 @@ export function createMatrix(canvas: HTMLCanvasElement, reduce: MediaQueryList) 
         const headPixel = dist === 0 && front
         if (headPixel)
           g.fillStyle = '#dffff6'
-        g.globalAlpha = clamp(strength + (headPixel ? 0.1 : 0))
+        const next = clamp(strength + (headPixel ? 0.1 : 0))
+        if (next !== alpha)
+          g.globalAlpha = alpha = next
         g.fillText(code[index], x, j * spacing)
         if (headPixel)
           g.fillStyle = ink
@@ -727,7 +706,7 @@ export function createMatrix(canvas: HTMLCanvasElement, reduce: MediaQueryList) 
     invalidate()
   }
   window.addEventListener('pointermove', (e) => {
-    if (reduce.matches)
+    if (!w || !h || reduce.matches)
       return
     mx = e.clientX
     my = e.clientY

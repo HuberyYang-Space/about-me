@@ -16,7 +16,7 @@
   padding: 6px 10px;
   border-radius: 6px;
   color: #fff;
-  background-color: #1db954;
+  background-color: #11823b;
   font-size: 0.875rem;
   /* 隐藏时连同停靠位置到视口顶边的距离一起移出。 */
   transform: translateY(calc(-100% - var(--feedback-top)));

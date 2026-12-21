@@ -1,9 +1,15 @@
+export function alignHighlight(link: HTMLAnchorElement) {
+  const row = link.parentElement!
+  row.style.setProperty('--slot', String(Array.from(row.children).indexOf(link)))
+}
+
 // 两排各自移动下缘和气泡，链接本身的命中区域保持不动。
-export function enableSiteLinks() {
+export function enableSiteLinks(onOpen?: (link: HTMLAnchorElement, switching: boolean) => void | (() => void)) {
   const controller = new AbortController()
   const { signal } = controller
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const slides = new WeakMap<HTMLElement, Animation[]>()
+  let release: (() => void) | void
   let active: HTMLAnchorElement | undefined
 
   // 折返时从上一帧的实际位置和宽度接续，只移动当前气泡。退场时让横移自然结束。
@@ -28,29 +34,35 @@ export function enableSiteLinks() {
     ])
   }
 
+  function position() {
+    if (!active)
+      return
+    const row = active.parentElement!
+    const box = active.getBoundingClientRect()
+    if (row.classList.contains('site-links'))
+      row.classList.toggle('above', box.bottom + 48 > window.innerHeight)
+    else
+      row.classList.toggle('below', box.top < 48)
+  }
+  window.addEventListener('scroll', position, { signal, passive: true })
+  window.addEventListener('resize', position, { signal })
+
   function show(link?: HTMLAnchorElement, reveal = false) {
     if (active === link)
       return
     const row = link?.parentElement
+    const switching = !!row && active?.parentElement === row
     if (link && row) {
       if (reveal)
         link.scrollIntoView({ block: 'nearest' })
-      const box = link.getBoundingClientRect()
-      const switching = active?.parentElement === row
       slide(row, link, switching ? active : undefined)
-      // 给气泡留出 48px，触屏与键盘滚动再预留卡片透视引起的偏差。
-      if (row.classList.contains('site-links'))
-        row.classList.toggle('above', box.bottom + 48 > window.innerHeight)
-      else
-        row.classList.toggle('below', box.top < 48)
-      row.classList.toggle('is-switching', switching)
-      row.style.setProperty('--slot', String(Array.from(row.children).indexOf(link)))
       link.classList.add('is-open')
     }
     active?.classList.remove('is-open')
-    active?.style.removeProperty('--x')
-    active?.style.removeProperty('--y')
+    release?.()
+    release = link && onOpen?.(link, switching)
     active = link
+    position()
   }
 
   for (const row of document.querySelectorAll<HTMLElement>('.bottom > div')) {
@@ -63,14 +75,6 @@ export function enableSiteLinks() {
     link.addEventListener('pointerenter', (event) => {
       if (event.pointerType === 'mouse')
         show(link)
-    }, { signal })
-    link.addEventListener('pointermove', (event) => {
-      if (event.pointerType !== 'mouse' || active !== link || event.target !== link)
-        return
-      const x = event.offsetX / link.offsetWidth - 0.5
-      const y = event.offsetY / link.offsetHeight - 0.5
-      link.style.setProperty('--x', String(x))
-      link.style.setProperty('--y', String(y))
     }, { signal })
     link.addEventListener('focus', () => {
       if (link.matches(':focus-visible'))
@@ -99,5 +103,8 @@ export function enableSiteLinks() {
     if (event.key === 'Escape')
       show()
   }, { signal })
-  return () => controller.abort()
+  return () => {
+    release?.()
+    controller.abort()
+  }
 }

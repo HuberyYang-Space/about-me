@@ -1,3 +1,4 @@
+import { createFeedback } from '@about-me/profile/clipboard'
 import { enableSiteLinks } from '@about-me/profile/site-links'
 import sceneUrl from './playground/scene.ts?url'
 import '@about-me/styles/layout.css'
@@ -7,64 +8,19 @@ import './main.scss'
 enableSiteLinks()
 
 const avatar = document.querySelector<HTMLImageElement>('img.avatar')!
-function showInitials() {
-  avatar.remove()
-}
-avatar.addEventListener('error', showInitials, { once: true })
+avatar.onerror = () => avatar.remove()
 if (avatar.complete && !avatar.naturalWidth)
-  showInitials()
+  avatar.remove()
 
-const navigation = document.querySelector('nav')!
-const feedback = document.querySelector<HTMLElement>('.copy-feedback')!
-const message = feedback.querySelector('span')!
-let attempt = 0
-let timer: number | undefined
-
-function positionFeedback() {
-  const nav = navigation.getBoundingClientRect()
-  const left = feedback.getBoundingClientRect().left
-  feedback.style.setProperty('--nav-bottom', `${nav.right > left
-    ? nav.bottom
-    : 0}px`)
-}
-
-const observer = new ResizeObserver(positionFeedback)
-observer.observe(navigation)
-observer.observe(feedback)
-window.addEventListener('resize', positionFeedback)
-window.addEventListener('scroll', positionFeedback, { passive: true })
-
-async function copy(value: string) {
-  const current = ++attempt
-  let failed = false
-  try {
-    await navigator.clipboard.writeText(value)
-  }
-  catch {
-    failed = true
-  }
-  // 先发起的权限请求可能更晚返回。
-  if (current !== attempt)
-    return
-
-  window.clearTimeout(timer)
-  message.textContent = failed ? '复制失败，请手动选择' : '拷贝成功'
-  feedback.classList.toggle('is-error', failed)
-  positionFeedback()
-  feedback.classList.add('is-visible')
-  timer = window.setTimeout(() => feedback.classList.remove('is-visible'), 2000)
-}
-
+const { copy } = createFeedback(document.querySelector('nav')!, document.querySelector('.copy-feedback')!)
 for (const button of document.querySelectorAll<HTMLButtonElement>('.contact button')) {
   const value = button.querySelector('.mail')!.textContent!
-  button.addEventListener('click', () => copy(value))
+  button.onclick = () => copy(value)
 }
 
 const card = document.querySelector('article')!
 const portrait = document.querySelector<HTMLButtonElement>('.portrait')!
-const dyes = [
-  ...document.querySelectorAll<HTMLButtonElement>('.dye button'),
-]
+const dyes = document.querySelectorAll<HTMLButtonElement>('.dye button')
 const settings = document.documentElement.dataset
 let mode = settings.desk || 'd0'
 

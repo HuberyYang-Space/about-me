@@ -1,7 +1,6 @@
-import type { KeyboardEvent } from 'react'
+import type { KeyboardEvent, Ref } from 'react'
 import { profile, userInfo } from '@about-me/profile'
 import { useRef, useState } from 'react'
-import { clamp } from '../effects/matrix'
 
 const help = {
   rain: 'Toggle rain speed',
@@ -19,6 +18,7 @@ const commands = [
 ]
 interface Line { id: number, kind: string, prefix: string, text: string }
 interface Props {
+  inputRef: Ref<HTMLInputElement>
   reboot: () => void
   open: boolean
   change: (open: boolean) => void
@@ -26,7 +26,7 @@ interface Props {
   boost: (fast: boolean) => void
 }
 
-export default function Terminal({ reboot, open, change, minimize, boost }: Props) {
+export default function Terminal({ inputRef, reboot, open, change, minimize, boost }: Props) {
   const [lines, setLines] = useState<Line[]>([])
   const historyRef = useRef({
     keys: [] as string[],
@@ -49,9 +49,10 @@ export default function Terminal({ reboot, open, change, minimize, boost }: Prop
     }
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       e.preventDefault()
-      h.pos = clamp(h.pos + (e.key === 'ArrowUp'
+      const step = e.key === 'ArrowUp'
         ? -1
-        : 1), 0, h.keys.length)
+        : 1
+      h.pos = Math.max(0, Math.min(h.keys.length, h.pos + step))
       el.value = h.keys[h.pos] ?? ''
     }
     if (e.key !== 'Enter' || e.repeat || !key)
@@ -90,7 +91,7 @@ export default function Terminal({ reboot, open, change, minimize, boost }: Prop
           line('manual', k.padEnd(9), v)
         break
       case 'whoami':
-        line('response', '', `${userInfo.name}  //  Frontend Dev`)
+        line('response', '', `${userInfo.name}  //  ${profile.roleEnglish}`)
         line('response', '', profile.stack.join(' / '))
         break
       case 'matrix':
@@ -127,7 +128,7 @@ export default function Terminal({ reboot, open, change, minimize, boost }: Prop
         <label>
           <span>~</span>
           <b>$</b>
-          <input aria-label="终端命令" autoCapitalize="off" autoComplete="off" spellCheck={false} maxLength={32} placeholder="  -h or /help" autoCorrect="off" enterKeyHint="go" onKeyDown={input} />
+          <input ref={inputRef} aria-label="终端命令" autoCapitalize="off" autoComplete="off" spellCheck={false} maxLength={32} placeholder="  -h or /help" autoCorrect="off" enterKeyHint="go" onKeyDown={input} />
           <i />
         </label>
       </div>

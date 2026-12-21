@@ -52,6 +52,28 @@ class IsolationTest(unittest.TestCase):
                 asset.write_bytes(b'content')
                 verify(site, 'html')
 
+    def test_nested_assets(self):
+        site = self.root / 'apps/html/dist'
+        chunks = site / 'assets/chunks'
+        chunks.mkdir()
+        (site / 'index.html').write_text('<html data-site="html"><script src="/assets/chunks/app.js"></script></html>')
+        (chunks / 'app.js').write_text('import("./lazy.js")')
+        with self.assertRaisesRegex(ValueError, 'chunks/lazy.js'):
+            verify(site, 'html')
+        (chunks / 'lazy.js').write_text('export {}')
+        verify(site, 'html')
+        with self.subTest('上级目录'):
+            (chunks / 'lazy.js').write_text('import("../shared.js")')
+            with self.assertRaisesRegex(ValueError, 'shared.js'):
+                verify(site, 'html')
+        (site / 'assets/shared.js').write_text('export {}')
+        verify(site, 'html')
+        (site / 'index.html').write_text('<html data-site="html"><script src="./assets/chunks/app.js"></script></html>')
+        verify(site, 'html')
+        (chunks / 'app.js').unlink()
+        with self.assertRaisesRegex(ValueError, 'chunks/app.js'):
+            verify(site, 'html')
+
     def test_missing_entry(self):
         site = self.root / 'apps/html/dist'
         (site / 'assets/file.css').write_text('url(/assets/file.css)')

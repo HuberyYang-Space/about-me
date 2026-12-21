@@ -24,16 +24,23 @@ def verify(site, app):
         raise ValueError(f"{app} 字体许可为空")
     assets = site / "assets"
     # Vite 入口、动态导入和预加载表可能分别使用绝对或相对路径。
-    pattern = re.compile(r"""(?:/assets/|["'`(](?:assets/|\./))([\w.-]+\.\w+)""")
-    refs = set(pattern.findall(html))
+    pattern = re.compile(r"""["'`(]((?:/?assets/|(?:\.\.?/)+)(?:[\w-]+/)*[\w.-]+\.\w+)""")
+
+    def references(text, base):
+        for ref in pattern.findall(text):
+            root = base if ref.startswith(".") else site
+            path = Path(os.path.normpath(root / ref.lstrip("/")))
+            if path.is_relative_to(assets):
+                yield path
+
+    refs = set(references(html, site))
     if not refs:
         raise ValueError(f"{app} 首页未引用静态资源")
-    for src in [*assets.glob("*.css"), *assets.glob("*.js")]:
-        refs.update(pattern.findall(src.read_text()))
-    for name in refs:
-        path = assets / name
+    for src in [*assets.rglob("*.css"), *assets.rglob("*.js")]:
+        refs.update(references(src.read_text(), src.parent))
+    for path in refs:
         if not path.is_file() or not path.stat().st_size:
-            raise ValueError(f"{app} 静态资源缺失或为空 {name}")
+            raise ValueError(f"{app} 静态资源缺失或为空 {path.relative_to(assets)}")
 
 
 def inventory(site):

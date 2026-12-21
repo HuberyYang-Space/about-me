@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict'
+import { test } from 'node:test'
 import { testHomepage } from '../../../tooling/testing/homepage.mjs'
+import { pixelName } from '../src/effects/pixel-name.ts'
+
+test('缺字时完整回退到文本姓名', () => {
+  assert.equal(pixelName('Hubery 杨'), null)
+})
 
 async function navigation(page, url) {
   await page.goto(url)
@@ -9,9 +15,19 @@ async function navigation(page, url) {
   assert.equal(await page.locator('.social-buttons-container a[target="_blank"][rel~="noopener"][aria-label]').count(), 4)
   assert.equal(await page.locator('[aria-current="page"]').textContent(), 'React')
   assert.equal(await page.locator('.portrait .photo, h1 svg, .bio .record').count(), 7)
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: () => new Promise(resolve => window.confirmCopy = resolve),
+      },
+    })
+  })
+  await page.locator('.contact button').first().click()
   await page.locator('.portrait').click()
   await page.getByRole('status').getByText('Hubery Yang  ·  React').waitFor({ timeout: 1500 })
+  await page.evaluate(() => window.confirmCopy())
   await page.locator('.info_card').hover()
+  assert.match(await page.getByRole('status').textContent(), /React/)
   assert.equal(await page.locator('.card').evaluate(el => getComputedStyle(el).transform), 'none')
 }
 
@@ -107,6 +123,40 @@ async function background(page, url) {
 }
 
 testHomepage('react', async (run) => {
+  await run('开场尚未显现的站点不能误触', async (page, url) => {
+    await page.goto(url)
+    const last = page.locator('.sites a').last()
+    const hit = await last.evaluate((link) => {
+      for (const a of document.getAnimations()) {
+        a.pause()
+        a.currentTime = 850
+      }
+      const r = link.getBoundingClientRect()
+      return getComputedStyle(link).opacity === '0' && !link.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+    })
+    assert(hit)
+  })
+  await run('画布首帧前移动指针后坐标仍有效', async (page, url) => {
+    await page.addInitScript(() => {
+      const add = window.addEventListener
+      window.addEventListener = function (...args) {
+        add.apply(this, args)
+        if (args[0] === 'pointermove' && document.querySelector('.ether'))
+          queueMicrotask(() => window.dispatchEvent(new PointerEvent('pointermove', { clientX: 87, clientY: 120 })))
+      }
+      const translate = CanvasRenderingContext2D.prototype.translate
+      window.invalid = false
+      CanvasRenderingContext2D.prototype.translate = function (x, y) {
+        window.invalid ||= !Number.isFinite(x + y)
+        translate.call(this, x, y)
+      }
+    })
+    await page.goto(url)
+    await page.keyboard.press('Escape')
+    await page.locator('.min').click()
+    await page.mouse.move(100, 200)
+    assert(!await page.evaluate(() => window.invalid))
+  })
   await run('头像独占扫描，数字还原及透视复位', async (page, url) => {
     page.setDefaultTimeout(2600)
     await page.goto(url)
@@ -134,9 +184,22 @@ testHomepage('react', async (run) => {
     await links.first().hover()
     await links.first().locator('span').waitFor()
     await links.last().hover()
-    await page.waitForFunction(() => document.querySelector('.sites').style.getPropertyValue('--px') && document.querySelectorAll('.jump span').length === 11)
-    assert.equal(await page.locator('.jump span:visible').textContent(), 'JS 判等')
-    assert(await links.last().evaluate(el => Math.abs(Number.parseFloat(el.parentElement.style.getPropertyValue('--px')) - el.offsetLeft - el.offsetWidth / 2) < 1))
+    await page.mouse.move(0, 0)
+    await page.keyboard.press('Tab')
+    await links.last().focus()
+    for (const width of [1000, 390, 320]) {
+      await page.setViewportSize({ width, height: 680 })
+      await links.last().evaluate(async (link) => {
+        const row = link.parentElement
+        row.getBoundingClientRect()
+        await Promise.all(row.getAnimations({ subtree: true }).map(a => a.finished))
+        const style = getComputedStyle(row, '::after')
+        const x = Number.parseFloat(style.left) + new DOMMatrix(style.transform).m41
+        if (Math.abs(x - link.offsetLeft - link.offsetWidth / 2) > 1 || document.documentElement.scrollWidth > innerWidth)
+          throw new Error('高光未对齐')
+      })
+      assert.equal(await page.locator('.jump span:visible').textContent(), 'JS 判等')
+    }
     await page.keyboard.press('Escape')
     await page.locator('.jump span:visible').waitFor({ state: 'hidden' })
   })

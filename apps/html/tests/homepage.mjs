@@ -286,10 +286,63 @@ async function textSize(page, url) {
     ),
   )
   const last = await page.locator('.mail').last().boundingBox()
-  const badge = await page.locator('.stuck').boundingBox()
+  const sticker = page.locator('.stuck')
+  const badge = await sticker.boundingBox()
   assert(last.y + last.height <= badge.y || last.x + last.width <= badge.x)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await sticker.evaluate(el => el.scrollIntoView({ block: 'center' }))
+  const b = await sticker.boundingBox()
+  await page.mouse.move(b.x + 20, b.y + 20)
+  await page.mouse.down()
+  await page.mouse.move(b.x - 40, b.y - 20, { steps: 5 })
+  await page.mouse.up()
+  const shift = await sticker.evaluate((el) => {
+    const spring = el.getAnimations().find(a => a.effect.getKeyframes().some(f => f.translate))
+    spring.pause()
+    spring.currentTime = spring.effect.getComputedTiming().endTime - 1
+    const before = el.getBoundingClientRect().top
+    spring.finish()
+    return Math.abs(el.getBoundingClientRect().top - before)
+  })
+  assert(shift < 4, `贴纸回位跳动 ${shift}px`)
 }
 testHomepage('html', async (run) => {
+  await run('缺少画布时能结束滑行并继续投篮', async (page, url) => {
+    const errors = []
+    page.on('pageerror', e => errors.push(e.message))
+    await page.addInitScript(() => {
+      HTMLCanvasElement.prototype.getContext = () => null
+    })
+    await page.goto(url)
+    const deck = page.locator('.skate')
+    await deck.press('Enter')
+    await page.waitForFunction(() => !document.querySelector('.racing'), null, { timeout: 1200 })
+    const box = await deck.boundingBox()
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    await page.locator('.wind').waitFor({ timeout: 2000 })
+    await page.mouse.up()
+    assert.equal(await page.locator('main.party').count(), 0)
+    assert.equal(await page.locator('.alertbox').textContent(), '')
+    await page.waitForFunction(() => !document.querySelector('.racing'), null, { timeout: 1200 })
+    await page.locator('.hoop').press('Enter')
+    await page.getByText(/命中 3 分/).waitFor({ state: 'attached', timeout: 3000 })
+    assert.deepEqual(errors, [])
+  })
+  await run('透明装饰不拦截点击，键盘聚焦直接显示', async (page, url) => {
+    await page.goto(url)
+    const toggle = page.locator('.switcher')
+    await toggle.waitFor({ state: 'attached' })
+    assert(await toggle.evaluate((el) => {
+      const anim = el.getAnimations().find(a => a.animationName === 'desk-in')
+      anim.pause()
+      anim.currentTime = 0
+      const b = el.getBoundingClientRect()
+      return getComputedStyle(el).opacity === '0' && !el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2))
+    }))
+    await toggle.focus()
+    assert.equal(await toggle.evaluate(el => getComputedStyle(el).opacity), '1')
+  })
   await run('原生链接和减少动态效果', navigation, { javaScriptEnabled: false, reducedMotion: 'reduce' })
   await run('六套配色、存储和减少动态效果', palette, { reducedMotion: 'reduce' })
   await run('换色时序与昼夜折返', recolor)

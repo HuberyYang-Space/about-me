@@ -252,9 +252,6 @@ export function skate(
       el.classList.add('racing')
       el.getAnimations().forEach(a => a.cancel())
     }
-    if (boost)
-      shades(9000)
-    status.textContent = boost ? '星星戴上墨镜，氮气加速' : '星星踏上滑板'
     drive(0)
   }
   function park(cancel = false) {
@@ -458,6 +455,12 @@ export function skate(
     frame(ctx: CanvasRenderingContext2D, dt: number) {
       g = ctx
       night = document.documentElement.dataset.desk?.startsWith('n') ?? false
+      // 首次获得画布后再反馈，避免降级时播报并未发生的滑行。
+      if (race && race.age === 0) {
+        if (race.boost)
+          shades(9000)
+        status.textContent = race.boost ? '星星戴上墨镜，氮气加速' : '星星踏上滑板'
+      }
       tracks(dt)
       drive(dt)
       return !!race || guide.length > 0 || trace.length > 0

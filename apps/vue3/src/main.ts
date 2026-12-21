@@ -1,8 +1,7 @@
 import { vaporInteropPlugin } from 'vue'
 import App from './App.vue'
 import { router } from './router'
-import '@about-me/styles/index.css'
-
+import './style/glass.css'
 import './style/main.css'
 
 const app = createApp(App)

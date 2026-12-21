@@ -60,9 +60,13 @@ main .prop {
 }
 @keyframes desk-in {
   0% {
+    pointer-events: none;
     translate: var(--from);
     scale: 0.5;
     opacity: 0;
+  }
+  5% {
+    pointer-events: auto;
   }
   40% {
     opacity: 1;

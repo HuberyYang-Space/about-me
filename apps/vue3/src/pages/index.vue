@@ -12,7 +12,8 @@ import Icon2 from '@about-me/assets/icon2.svg'
 import Icon3 from '@about-me/assets/icon3.svg'
 import Icon4 from '@about-me/assets/icon4.svg'
 import { contacts, socialLinks as links, siteLinks, userInfo } from '@about-me/profile'
-import { enableSiteLinks } from '@about-me/profile/site-links'
+import { createFeedback } from '@about-me/profile/clipboard'
+import { alignHighlight, enableSiteLinks } from '@about-me/profile/site-links'
 
 const avatarFailed = shallowRef(false)
 const siteIcons = {
@@ -37,27 +38,25 @@ const night = shallowRef(document.documentElement.dataset.theme === 'dark')
 const fallback = shallowRef(false)
 const navigation = useTemplateRef<HTMLElement>('navigation')
 const feedback = useTemplateRef<HTMLElement>('feedback')
-const copyFailed = shallowRef(false)
-const messageVisible = shallowRef(false)
-let copyAttempt = 0
-let feedbackTimer: ReturnType<typeof setTimeout> | undefined
+let notice: ReturnType<typeof createFeedback>
 
 onMounted(() => {
-  const dispose = enableSiteLinks()
-  const header = navigation.value!
-  const status = feedback.value!
-  function positionFeedback() {
-    const { right, bottom } = header.getBoundingClientRect()
-    const offset = right > status.getBoundingClientRect().left
-      ? Math.max(0, bottom)
-      : 0
-    status.style.setProperty('--nav-bottom', `${offset}px`)
-  }
-  const bounds = new ResizeObserver(positionFeedback)
-  bounds.observe(document.documentElement)
-  bounds.observe(header)
-  bounds.observe(status)
-  window.addEventListener('scroll', positionFeedback, { passive: true })
+  const dispose = enableSiteLinks((link, switching) => {
+    alignHighlight(link)
+    link.parentElement!.classList.toggle('is-switching', switching)
+    link.onpointermove = (event) => {
+      if (event.pointerType !== 'mouse' || event.target !== link)
+        return
+      link.style.setProperty('--x', String(event.offsetX / link.offsetWidth - 0.5))
+      link.style.setProperty('--y', String(event.offsetY / link.offsetHeight - 0.5))
+    }
+    return () => {
+      link.onpointermove = null
+      link.style.removeProperty('--x')
+      link.style.removeProperty('--y')
+    }
+  })
+  notice = createFeedback(navigation.value!, feedback.value!)
 
   let release: (() => void) | undefined
   const start = performance.now()
@@ -78,11 +77,8 @@ onMounted(() => {
 
   // 移除节点后 getAnimations() 不再返回仍在计时的入场动画。
   onBeforeUnmount(() => {
-    copyAttempt++
-    clearTimeout(feedbackTimer)
+    notice.dispose()
     cancelAnimationFrame(frame)
-    window.removeEventListener('scroll', positionFeedback)
-    bounds.disconnect()
     release?.()
     release = undefined
     dispose()
@@ -101,42 +97,14 @@ function switchTheme() {
   }
   return night.value
 }
-
-async function onCopyClick(type: 'mail' | 'phone') {
-  const attempt = ++copyAttempt
-  let failed = false
-
-  try {
-    await navigator.clipboard.writeText(userInfo[type])
-  }
-  catch {
-    failed = true
-  }
-
-  // 权限弹窗可能让早一次操作更晚返回。
-  if (attempt !== copyAttempt)
-    return
-
-  clearTimeout(feedbackTimer)
-  copyFailed.value = failed
-  messageVisible.value = true
-  feedbackTimer = setTimeout(() => {
-    messageVisible.value = false
-  }, 2000)
-}
 </script>
 
 <template>
   <header ref="navigation" class="page-header">
     <Navigater />
   </header>
-  <div
-    ref="feedback"
-    role="status"
-    class="copy-feedback"
-    :class="{ 'is-visible': messageVisible, 'is-error': copyFailed }"
-  >
-    <span>{{ copyFailed ? '复制失败，请手动选择' : '拷贝成功' }}</span>
+  <div ref="feedback" role="status" class="copy-feedback">
+    <span>拷贝成功</span>
   </div>
 
   <div class="content">
@@ -156,7 +124,7 @@ async function onCopyClick(type: 'mail' | 'phone') {
             </div>
             <div v-for="{ type, label, icon } in contacts" :key="type">
               <label class="contact">
-                <button type="button" :aria-label="`复制${label} ${userInfo[type]}`" @click="onCopyClick(type)">
+                <button type="button" :aria-label="`复制${label} ${userInfo[type]}`" @click="notice.copy(userInfo[type])">
                   {{ icon }}
                 </button>
                 [<span class="mail">{{ userInfo[type] }}</span>]

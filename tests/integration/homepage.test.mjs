@@ -6,84 +6,92 @@ import { preview } from 'vite'
 import { siteLinks, socialLinks, userInfo, versions } from '../../packages/profile/src/index.ts'
 import { avatarTraffic } from '../../tooling/testing/budget.mjs'
 
-test('三端资料、原生入口、资源和快速折返保持一致', async (t) => {
-  const browser = await chromium.launch({ channel: 'chrome', chromiumSandbox: true })
-  t.after(() => browser.close())
-  for (const [app, current] of Object.entries(versions)) {
-    await t.test(app, async (ctx) => {
-      const server = await preview({
-        root: resolve('apps', app),
-        configFile: false,
-        preview: { host: '127.0.0.1', port: 0 },
+function testSites(name, options, check) {
+  test(name, async (t) => {
+    const browser = await chromium.launch({ channel: 'chrome', chromiumSandbox: true })
+    t.after(() => browser.close())
+    for (const app of Object.keys(versions)) {
+      await t.test(app, async (ctx) => {
+        const server = await preview({
+          root: resolve('apps', app),
+          configFile: false,
+          preview: { host: '127.0.0.1', port: 0 },
+        })
+        ctx.after(() => server.close())
+        const page = await browser.newPage(options)
+        ctx.after(() => page.close())
+        await check(page, server.resolvedUrls.local[0], app, browser)
       })
-      ctx.after(() => server.close())
-      const page = await browser.newPage({
-        viewport: { width: 1000, height: 720 },
-      })
-      ctx.after(() => page.close())
-      page.setDefaultTimeout(6000)
-      const errors = []
-      page.on('pageerror', e => errors.push(e.message))
-      page.on('response', (res) => {
-        if (res.status() >= 400)
-          errors.push(res.status())
-      })
-      await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`)
-      await page.locator('.avatar').evaluate(img => img.decode())
-      assert.equal(await page.locator('h1').textContent(), userInfo.name)
-      const urls = selector => page.locator(selector).evaluateAll(nodes => nodes.map(node => node.href).sort())
-      assert.deepEqual(await urls('nav a'), Object.values(versions).filter(url => url !== current).sort())
-      assert.deepEqual(await urls('.social-buttons-container a'), socialLinks.map(link => link.url).sort())
-      const sites = page.locator('.site-links a[target="_blank"][rel~="noopener"][rel~="noreferrer"]')
-      assert.deepEqual(await sites.evaluateAll(links => links.map(a => [a.ariaLabel, a.href])), siteLinks.map(({ title, url }) => [title, url]))
-      assert.equal(await sites.locator('svg[aria-hidden="true"]').count(), 7)
-      assert.equal((await page.locator('.avatar').evaluate(avatarTraffic)).requests, 1)
-      if (app === 'html') {
-        const first = page.locator('.social-buttons-container a').first()
-        await first.hover()
-        await settle(first)
-        assert.notEqual(await first.evaluate(el => getComputedStyle(el).transform), 'none')
-        await page.mouse.move(980, 10)
-        await settle(first)
-        assert.equal(await first.evaluate(el => getComputedStyle(el).transform), 'none')
-      }
-      else if (app === 'react') {
-        await page.keyboard.press('Escape')
-        await page.locator('.site-links a').first().hover()
-        await page.locator('.site-links .is-open span').waitFor()
-        await page.mouse.move(0, 0)
-        // 激活标记先解除，气泡仍有淡出过程。
-        await page.locator('.site-links a').first().locator('span').waitFor({ state: 'hidden' })
-      }
-      else {
-        const card = page.locator('.info_card')
-        const layers = page.locator('.circle')
-        const transforms = () => layers.evaluateAll(nodes => nodes.map(node => getComputedStyle(node).transform))
-        const before = await transforms()
-        await card.hover()
-        await checkButtonLift(page, true)
-        assert.notDeepEqual(await transforms(), before)
-        await checkButtonMotion(page)
-        await page.mouse.move(980, 10)
-        await checkButtonLift(page, false)
-        await settle(card)
-        await card.hover()
-        await waitForMotion(page, '.logo .circle')
-        await page.mouse.move(980, 10)
-        await waitForMotion(page, '.site-links a')
-        await card.hover()
-        await page.mouse.move(980, 10)
-        await settle(card)
-        assert.deepEqual(await transforms(), before)
-        assert(await page.locator('.bottom a').evaluateAll(links => links.every(link => getComputedStyle(link).transform === 'none')))
-      }
-      await checkSiteLinks(page, app)
-      await checkTouchLinks(browser, page.url())
-      for (const mode of ['no-preference', 'reduce'])
-        await checkShortViewport(page, mode)
-      assert.deepEqual(errors, [])
-    })
+    }
+  })
+}
+
+testSites('三端资料、原生入口、资源和快速折返保持一致', {
+  viewport: { width: 1000, height: 720 },
+}, async (page, url, app, browser) => {
+  page.setDefaultTimeout(6000)
+  const errors = []
+  page.on('pageerror', e => errors.push(e.message))
+  page.on('response', (res) => {
+    if (res.status() >= 400)
+      errors.push(res.status())
+  })
+  await page.goto(url)
+  assert.equal(await page.title(), userInfo.name)
+  assert((await page.locator('meta[name="description"]').getAttribute('content')).includes(userInfo.name))
+  await page.locator('.avatar').evaluate(img => img.decode())
+  assert.equal(await page.locator('h1').textContent(), userInfo.name)
+  const urls = selector => page.locator(selector).evaluateAll(nodes => nodes.map(node => node.href).sort())
+  assert.deepEqual(await urls('nav a'), Object.values(versions).filter(href => href !== versions[app]).sort())
+  assert.deepEqual(await urls('.social-buttons-container a'), socialLinks.map(link => link.url).sort())
+  const sites = page.locator('.site-links a[target="_blank"][rel~="noopener"][rel~="noreferrer"]')
+  assert.deepEqual(await sites.evaluateAll(links => links.map(a => [a.ariaLabel, a.href])), siteLinks.map(({ title, url }) => [title, url]))
+  assert.equal(await sites.locator('svg[aria-hidden="true"]').count(), 7)
+  assert.equal((await page.locator('.avatar').evaluate(avatarTraffic)).requests, 1)
+  if (app === 'html') {
+    const first = page.locator('.social-buttons-container a').first()
+    await first.hover()
+    await settle(first)
+    assert.notEqual(await first.evaluate(el => getComputedStyle(el).transform), 'none')
+    await page.mouse.move(980, 10)
+    await settle(first)
+    assert.equal(await first.evaluate(el => getComputedStyle(el).transform), 'none')
   }
+  else if (app === 'react') {
+    await page.keyboard.press('Escape')
+    await page.locator('.site-links a').first().hover()
+    await page.locator('.site-links .is-open span').waitFor()
+    await page.mouse.move(0, 0)
+    // 激活标记先解除，气泡仍有淡出过程。
+    await page.locator('.site-links a').first().locator('span').waitFor({ state: 'hidden' })
+  }
+  else {
+    const card = page.locator('.info_card')
+    const layers = page.locator('.circle')
+    const transforms = () => layers.evaluateAll(nodes => nodes.map(node => getComputedStyle(node).transform))
+    const before = await transforms()
+    await card.hover()
+    await checkButtonLift(page, true)
+    assert.notDeepEqual(await transforms(), before)
+    await checkButtonMotion(page)
+    await page.mouse.move(980, 10)
+    await checkButtonLift(page, false)
+    await settle(card)
+    await card.hover()
+    await waitForMotion(page, '.logo .circle')
+    await page.mouse.move(980, 10)
+    await waitForMotion(page, '.site-links a')
+    await card.hover()
+    await page.mouse.move(980, 10)
+    await settle(card)
+    assert.deepEqual(await transforms(), before)
+    assert(await page.locator('.bottom a').evaluateAll(links => links.every(link => getComputedStyle(link).transform === 'none')))
+  }
+  await checkSiteLinks(page, app)
+  await checkTouchLinks(browser, page.url())
+  for (const mode of ['no-preference', 'reduce'])
+    await checkShortViewport(page, mode)
+  assert.deepEqual(errors, [])
 })
 
 async function settle(locator) {
@@ -348,59 +356,45 @@ async function checkTouchLinks(browser, url) {
   }
 }
 
-test('三站卡片以首屏为中心，矮屏从 70px 开始', async (t) => {
-  const browser = await chromium.launch({ channel: 'chrome', chromiumSandbox: true })
-  t.after(() => browser.close())
-  for (const app of Object.keys(versions)) {
-    await t.test(app, async (ctx) => {
-      const server = await preview({
-        root: resolve('apps', app),
-        configFile: false,
-        preview: { host: '127.0.0.1', port: 0 },
-      })
-      ctx.after(() => server.close())
-      const page = await browser.newPage({ reducedMotion: 'reduce' })
-      ctx.after(() => page.close())
-      await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`)
-      await page.locator('.info_card').waitFor()
-      await page.evaluate(() => document.fonts.ready)
-      for (const [width, height] of [
-        [320, 568],
-        [375, 667],
-        [390, 844],
-        [430, 932],
-        [667, 375],
-        [768, 1024],
-        [1280, 720],
-        [1440, 940],
-        [1920, 1080],
-      ]) {
-        await page.setViewportSize({ width, height })
-        const w = Math.min(450, width - 32)
-        const y = Math.max(70, (height - 526) / 2)
-        const box = await page.locator('.info_card').boundingBox()
-        assert.deepEqual(box, {
-          width: w,
-          height: 526,
-          x: (width - w) / 2,
-          y,
-        }, `${width}×${height}`)
-        const nav = await page.locator('nav').boundingBox()
-        assert(nav.y + nav.height <= y)
-      }
-      if (app === 'react') {
-        // 模拟较宽的系统字体，确保导航换行时仍能放进预留的 70px。
-        await page.setViewportSize({ width: 320, height: 568 })
-        await page.addStyleTag({ content: '.versions { letter-spacing: 2px; max-width: 200px }' })
-        const nav = await page.locator('nav').boundingBox()
-        const card = await page.locator('.info_card').boundingBox()
-        const current = await page.locator('nav [aria-current]').boundingBox()
-        const last = await page.locator('nav a').last().boundingBox()
-        assert(last.y >= current.y + current.height, '应覆盖导航折行')
-        assert.equal(card.y, 70, '导航折行不应下推卡片')
-        assert(nav.y + nav.height <= card.y)
-        assert(await page.locator('nav > *').evaluateAll(els => els.every(el => el.getBoundingClientRect().bottom <= 70)))
-      }
-    })
+testSites('三站卡片以首屏为中心，矮屏从 70px 开始', { reducedMotion: 'reduce' }, async (page, url, app) => {
+  await page.goto(url)
+  await page.locator('.info_card').waitFor()
+  await page.evaluate(() => document.fonts.ready)
+  for (const [width, height] of [
+    [320, 568],
+    [375, 667],
+    [390, 844],
+    [430, 932],
+    [667, 375],
+    [768, 1024],
+    [1280, 720],
+    [1440, 940],
+    [1920, 1080],
+  ]) {
+    await page.setViewportSize({ width, height })
+    const w = Math.min(450, width - 32)
+    const y = Math.max(70, (height - 526) / 2)
+    const box = await page.locator('.info_card').boundingBox()
+    assert.deepEqual(box, {
+      width: w,
+      height: 526,
+      x: (width - w) / 2,
+      y,
+    }, `${width}×${height}`)
+    const nav = await page.locator('nav').boundingBox()
+    assert(nav.y + nav.height <= y)
+  }
+  if (app === 'react') {
+  // 模拟较宽的系统字体，确保导航换行时仍能放进预留的 70px。
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.addStyleTag({ content: '.versions { letter-spacing: 2px; max-width: 200px }' })
+    const nav = await page.locator('nav').boundingBox()
+    const card = await page.locator('.info_card').boundingBox()
+    const current = await page.locator('nav [aria-current]').boundingBox()
+    const last = await page.locator('nav a').last().boundingBox()
+    assert(last.y >= current.y + current.height, '应覆盖导航折行')
+    assert.equal(card.y, 70, '导航折行不应下推卡片')
+    assert(nav.y + nav.height <= card.y)
+    assert(await page.locator('nav > *').evaluateAll(els => els.every(el => el.getBoundingClientRect().bottom <= 70)))
   }
 })

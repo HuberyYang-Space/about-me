@@ -28,10 +28,8 @@
   "devDependencies": {
     "@antfu/eslint-config": "catalog:",
     "@types/node": "catalog:",
-    "adm-zip": "catalog:html",
     "eslint": "catalog:",
     "eslint-plugin-format": "catalog:",
-    "http-server": "catalog:html",
     "playwright-core": "catalog:",
     "sass": "catalog:html",
     "typescript": "catalog:",

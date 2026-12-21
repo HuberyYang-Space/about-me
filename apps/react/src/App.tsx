@@ -12,7 +12,7 @@ import Icon2 from '@about-me/assets/icon2.svg?react'
 import Icon3 from '@about-me/assets/icon3.svg?react'
 import Icon4 from '@about-me/assets/icon4.svg?react'
 import { contacts, socialLinks as links, profile, siteLinks, userInfo } from '@about-me/profile'
-import { enableSiteLinks } from '@about-me/profile/site-links'
+import { createFeedback } from '@about-me/profile/clipboard'
 import { Fragment, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import Footer from '~/components/Footer'
 import Navigater from '~/components/Navigater/Navigater'
@@ -66,59 +66,21 @@ export default function App() {
   }, [])
 
   const [avatarFailed, setAvatarFailed] = useState(false)
-  const [notice, setNotice] = useState({ visible: false, failed: false, text: '' })
-  const copyRef = useRef<{ attempt: number, timer?: number }>({ attempt: 0 })
+  const noticeRef = useRef<ReturnType<typeof createFeedback> | null>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const minRef = useRef<HTMLButtonElement>(null)
   const headerRef = useRef<HTMLElement>(null)
   const messageRef = useRef<HTMLDivElement>(null)
 
-  useLayoutEffect(enableSiteLinks, [])
-
   useLayoutEffect(() => {
-    const pending = copyRef.current
-    const header = headerRef.current!.querySelector('nav')!
-    const message = messageRef.current!
-    function position() {
-      const nav = header.getBoundingClientRect()
-      message.style.setProperty('--nav-bottom', `${nav.right > message.getBoundingClientRect().left
-        ? nav.bottom
-        : 0}px`)
-    }
-    position()
-    const observer = new ResizeObserver(position)
-    observer.observe(header)
-    observer.observe(message)
-    window.addEventListener('resize', position)
-    window.addEventListener('scroll', position, { passive: true })
-    return () => {
-      observer.disconnect()
-      window.removeEventListener('resize', position)
-      window.removeEventListener('scroll', position)
-      pending.attempt++
-      window.clearTimeout(pending.timer)
-    }
+    const feedback = createFeedback(headerRef.current!.querySelector('nav')!, messageRef.current!)
+    noticeRef.current = feedback
+    return feedback.dispose
   }, [])
 
-  function notify(text: string, failed = false) {
-    const pending = copyRef.current
-    clearTimeout(pending.timer)
-    setNotice({ visible: true, failed, text })
-    pending.timer = window.setTimeout(setNotice, 2000, { visible: false, failed, text })
-  }
-  async function copy(type: 'mail' | 'phone') {
-    const pending = copyRef.current
+  function copy(type: 'mail' | 'phone') {
     bgRef.current?.wave()
-    const current = ++pending.attempt
-    let failed = false
-    try {
-      await navigator.clipboard.writeText(userInfo[type])
-    }
-    catch {
-      failed = true
-    }
-    // 权限请求可能晚于下一次点击或组件卸载返回。
-    if (current !== pending.attempt)
-      return
-    notify(failed ? '复制失败，请手动选择' : '拷贝成功', failed)
+    void noticeRef.current?.copy(userInfo[type])
   }
 
   function change(on: boolean) {
@@ -127,22 +89,20 @@ export default function App() {
   }
   function home() {
     change(false)
-    canvasRef.current!.parentElement!.querySelector('input')!.value = ''
+    inputRef.current!.value = ''
     bgRef.current?.wave()
   }
   function reboot() {
     home()
-    canvasRef.current!.parentElement!.querySelector('input')!.blur()
-    copyRef.current.attempt++
-    setNotice({ visible: false, failed: false, text: '' })
+    inputRef.current!.blur()
+    noticeRef.current?.clear()
     motionRef.current?.startBoot()
   }
   function minimize(on: boolean) {
     motionRef.current?.reset()
     bgRef.current?.matrix(on)
     setMini(on)
-    copyRef.current.attempt++
-    setNotice({ visible: false, failed: false, text: '' })
+    noticeRef.current?.clear()
   }
   const restoreRef = useRef<HTMLButtonElement>(null)
   const wasMiniRef = useRef(false)
@@ -150,7 +110,7 @@ export default function App() {
     if (mini)
       restoreRef.current?.focus({ preventScroll: true })
     else if (wasMiniRef.current)
-      document.querySelector<HTMLElement>(shell ? '.command input' : '.min')?.focus({ preventScroll: true })
+      (shell ? inputRef : minRef).current?.focus({ preventScroll: true })
     wasMiniRef.current = mini
   }, [mini, shell])
   const escape = useEffectEvent((e: KeyboardEvent) => {
@@ -172,8 +132,8 @@ export default function App() {
     <main className={mini ? 'signal matrix' : 'signal'}>
       <canvas className="ether" ref={canvasRef} aria-hidden="true" />
       <header ref={headerRef} className="page-header"><Navigater reboot={reboot} /></header>
-      <div className={`copy-feedback${notice.visible ? ' is-visible' : ''}${notice.failed ? ' is-error' : ''}`} ref={messageRef} role="status">
-        <span>{notice.text}</span>
+      <div className="copy-feedback" ref={messageRef} role="status">
+        <span />
       </div>
       <div className="content">
         <div className="info_card anchor">
@@ -181,7 +141,7 @@ export default function App() {
             <i />
             <i />
           </div>
-          <article className={shell ? 'card panel shell-open' : 'card panel'} inert={mini} aria-label="Hubery Yang 个人名片">
+          <article className={shell ? 'card panel shell-open' : 'card panel'} inert={mini} aria-label={`${userInfo.name} 个人名片`}>
             <div className="glint" aria-hidden="true" />
             <div className="brackets" aria-hidden="true">
               <i />
@@ -202,7 +162,7 @@ export default function App() {
                 <em>~</em>
               </button>
               <div className="window" role="group" aria-label="窗口操作">
-                <button type="button" className="min" onClick={() => minimize(true)} aria-label="最小化并显示字符骷髅"><svg viewBox="0 0 18 18"><path d="M2.5 11h13" /></svg></button>
+                <button type="button" ref={minRef} className="min" onClick={() => minimize(true)} aria-label="最小化并显示字符骷髅"><svg viewBox="0 0 18 18"><path d="M2.5 11h13" /></svg></button>
               </div>
             </header>
             <div className="identity">
@@ -210,7 +170,7 @@ export default function App() {
                 type="button"
                 onClick={() => {
                   if (matchMedia('(prefers-reduced-motion: reduce)').matches)
-                    notify(`${userInfo.name}  ·  React`)
+                    noticeRef.current?.show(`${userInfo.name}  ·  React`)
                 }}
                 className="portrait"
                 aria-label="扫描整张名片"
@@ -229,18 +189,16 @@ export default function App() {
                   whoami
                 </div>
                 <h1 className="title">
-                  <span>{userInfo.name}</span>
-                  <svg aria-hidden="true" viewBox="0 0 62 8">
-                    {letters.map((d, i) => d && (
-                      <path
-                        key={d}
-                        d={d}
-                        transform={`translate(${i * 6 - (i > 6
-                          ? 3
-                          : 0)})`}
-                      />
-                    ))}
-                  </svg>
+                  {letters
+                    ? (
+                        <>
+                          <span>{userInfo.name}</span>
+                          <svg aria-hidden="true" viewBox={`0 0 ${letters.width} 8`}>
+                            {letters.paths.map(({ d, x }) => <path key={x} d={d} transform={`translate(${x})`} />)}
+                          </svg>
+                        </>
+                      )
+                    : userInfo.name}
                 </h1>
                 <div className="occupation">
                   <span>&#47;&#47;</span>
@@ -310,6 +268,7 @@ export default function App() {
               </div>
             </div>
             <Terminal
+              inputRef={inputRef}
               reboot={reboot}
               open={shell}
               change={change}

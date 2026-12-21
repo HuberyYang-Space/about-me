@@ -27,9 +27,9 @@ export function followPointer(face: SVGSVGElement, reduced: MediaQueryList, sign
       // 只在指针移动的帧读取一次矩阵，抵消云朵的倾角和缩放。
       const matrix = pointer && face.getScreenCTM()
       if (pointer && matrix && Math.abs(matrix.a * matrix.d - matrix.b * matrix.c) > 0.00001) {
-        const local = new DOMPoint(pointer.clientX, pointer.clientY).matrixTransform(matrix.inverse())
-        const dx = local.x - 100
-        const dy = local.y - 104
+        const local = matrix.inverse()
+        const dx = local.a * pointer.clientX + local.c * pointer.clientY + local.e - 100
+        const dy = local.b * pointer.clientX + local.d * pointer.clientY + local.f - 104
         const distance = Math.hypot(52, dx, dy)
         aimX = 6.6 * dx / distance
         aimY = 11.4 * dy / distance

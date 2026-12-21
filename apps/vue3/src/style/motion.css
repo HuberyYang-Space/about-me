@@ -74,10 +74,6 @@
       background-color 0.6s ease;
   }
 
-  .versions [aria-current] span {
-    transition: transform 0.6s ease;
-  }
-
   .bottom i,
   .bottom i::before,
   .bottom > div::before {

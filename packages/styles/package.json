@@ -4,10 +4,6 @@
   "private": true,
   "exports": {
     "./layout.css": "./src/layout.css",
-    "./feedback.css": "./src/feedback.css",
-    "./index.css": "./src/index.css"
-  },
-  "dependencies": {
-    "@about-me/assets": "workspace:*"
+    "./feedback.css": "./src/feedback.css"
   }
 }

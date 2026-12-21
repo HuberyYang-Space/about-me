@@ -36,17 +36,10 @@ export default defineConfig({
     AutoImport({
       imports: [
         'vue',
-        '@vueuse/core',
-        {
-          // add any other imports you were relying on
-          'vue-router/auto': ['useLink'],
-        },
         VueRouterAutoImports,
       ],
       dts: true,
-      dirs: [
-        './src/composables',
-      ],
+      dtsMode: 'overwrite',
       vueTemplate: true,
     }),
     Components({

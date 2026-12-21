@@ -165,6 +165,7 @@ export function arrange(card: HTMLElement) {
     if (!reduce.matches) {
       el.classList.add('entry')
       const finish = () => el.classList.remove('entry')
+      el.addEventListener('focus', finish, { once: true })
       el.addEventListener('animationend', finish, { once: true })
       el.addEventListener('animationcancel', finish, { once: true })
     }

@@ -1,13 +1,15 @@
 export const profile = {
   role: '前端开发者',
+  roleEnglish: 'Frontend Dev',
   stack: ['Vue', 'Nuxt', 'React', 'Python'],
   skills: ['脚本编写', '网站开发'],
   interests: ['拍摄', '剪辑', '阅读', '羽毛球'],
 } as const
 
+const name = 'Hubery Yang'
 export const userInfo = {
-  name: 'Hubery Yang',
-  desc: '👋 Hi, 我是 "Hubery Yang"',
+  name,
+  desc: `👋 Hi, 我是 "${name}"`,
   post: `👨‍💻 ${profile.role} | ${profile.stack.join(' & ')}`,
   hobby: `🚀 ${profile.skills.join(', ')}`,
   script: `💓 ${profile.interests.join(' | ')}`,

@@ -238,6 +238,13 @@ async function failure(page, url) {
 }
 
 testHomepage('vue3', async (run) => {
+  await run('非根路径保留查询和锚点并打开首页', async (page, url) => {
+    for (const path of ['index.html', 'old/page']) {
+      await page.goto(`${url + path}?from=old#intro`)
+      await page.waitForURL(`${url}?from=old#intro`, { timeout: 2500 })
+      assert.equal(await page.locator('.bottom a').count(), 11)
+    }
+  })
   const reduced = { reducedMotion: 'reduce' }
   await run('互动控件、联动、记忆与减少动态效果', playground, reduced)
   await run('相纸循环、动态偏好、云朵追视及泡泡恢复', effects, {

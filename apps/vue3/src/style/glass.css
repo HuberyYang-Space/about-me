@@ -1,7 +1,7 @@
-@import './layout.css';
+@import '@about-me/styles/layout.css';
 @import './navigation.css';
 @import './card.css';
-@import './feedback.css';
+@import '@about-me/styles/feedback.css';
 @import './motion.css';
 
 @font-face {

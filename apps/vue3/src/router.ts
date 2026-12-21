@@ -3,5 +3,8 @@ import { routes } from 'vue-router/auto-routes'
 
 export const router = createRouter({
   history: createWebHistory(),
-  routes,
+  routes: [
+    ...routes,
+    { path: '/:pathMatch(.*)*', redirect: '/' },
+  ],
 })

@@ -81,8 +81,6 @@
   color: var(--soft);
 }
 .switchboard [aria-current] {
-  background: var(--a12);
-  color: var(--a);
   box-shadow: inset 0 0 0 1px var(--a24);
 }
 .switchboard :is(button, a):hover,
@@ -490,7 +488,6 @@ h1 svg {
 .occupation span,
 .record i {
   font-style: normal;
-  color: var(--a50);
 }
 .occupation span,
 .record b {
@@ -554,6 +551,9 @@ h1 svg {
   padding-top: 7px;
 }
 .jackrow {
+  --lead: 24%;
+  --pitch: 10.85%;
+  --trim: 6px;
   position: relative;
   display: flex;
   align-items: center;
@@ -562,7 +562,7 @@ h1 svg {
 }
 .jackrow:before {
   content: 'social/';
-  width: 24%;
+  width: var(--lead);
   flex: none;
   font-size: 13px;
   color: var(--soft);
@@ -571,7 +571,7 @@ h1 svg {
   content: 'sites/';
 }
 .jackrow .jump {
-  width: 10.85%;
+  width: var(--pitch);
   height: 38px;
   isolation: isolate;
   transition:
@@ -596,8 +596,9 @@ h1 svg {
   content: '';
   position: absolute;
   top: 5px;
-  left: var(--px, 30%);
-  width: calc(10.85% - 6px);
+  left: calc(var(--lead) + var(--pitch) / 2);
+  width: calc(var(--pitch) - var(--trim));
+  transform: translateX(calc(var(--slot, 0) * (100% + var(--trim))));
   height: 34px;
   translate: -50% 0;
   z-index: -1;
@@ -607,7 +608,7 @@ h1 svg {
   opacity: var(--on, 0);
   transition:
     opacity 0.18s,
-    left 0.22s cubic-bezier(0.16, 0.72, 0.25, 1);
+    transform 0.22s cubic-bezier(0.16, 0.72, 0.25, 1);
 }
 .jump.is-open {
   color: var(--ink);
@@ -1056,16 +1057,16 @@ h1 svg {
   }
   .jackrow:before {
     font-size: 12px;
-    width: 20%;
   }
-  .jackrow .jump {
-    width: 11.42%;
+  .jackrow {
+    --lead: 20%;
+    --pitch: 11.42%;
+    --trim: 4px;
   }
   .jump:before {
     inset: 3px 2px;
   }
   .jackrow:after {
-    width: calc(11.42% - 4px);
     height: 32px;
     top: 6px;
   }
@@ -1101,11 +1102,9 @@ h1 svg {
     width: 16px;
     height: 16px;
   }
-  .jackrow .jump {
-    width: 14.28%;
-  }
-  .jackrow:after {
-    width: calc(14.28% - 4px);
+  .jackrow {
+    --lead: 0%;
+    --pitch: 14.28%;
   }
   .record b {
     margin-right: 3%;
@@ -1131,7 +1130,9 @@ h1 svg {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .signal * {
+  .signal *,
+  .signal *::before,
+  .signal *::after {
     animation: none !important;
     transition: none !important;
   }

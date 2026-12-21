@@ -14,8 +14,8 @@ function canvas(c: HTMLCanvasElement, w: number, h: number) {
   const d = min(2, devicePixelRatio || 1, Math.sqrt(6000000 / (w * h)))
   c.width = Math.round(w * d)
   c.height = Math.round(h * d)
-  const g = c.getContext('2d')!
-  g.scale(d, d)
+  const g = c.getContext('2d')
+  g?.scale(d, d)
   return g
 }
 export function sparkle(g: Ink, x: number, y: number, r: number, col: string) {
@@ -37,10 +37,10 @@ const palette = [
   '#ff86be',
   '#1d2023',
 ]
-export function effects({ page, stage }: Desk, tracks: (ctx: Ink, dt: number) => boolean) {
+export function effects({ page, stage }: Desk, ride: { frame: (ctx: Ink, dt: number) => boolean, reset: () => void }) {
   const layer = document.createElement('canvas')
   layer.ariaHidden = 'true'
-  let g: Ink | undefined
+  let g: Ink | null | undefined
   let bits: { x: number, y: number, l: number, vx: number, vy: number, col: string, a: number }[] = []
   let frame = 0
   let last = 0
@@ -53,13 +53,19 @@ export function effects({ page, stage }: Desk, tracks: (ctx: Ink, dt: number) =>
     }
     if (!g) {
       g = canvas(layer, stage.w, stage.h)
+      if (!g) {
+        // 无画布时仅取消依赖画布的滑行，投篮和贴纸仍可继续。
+        reset()
+        ride.reset()
+        return
+      }
       page.append(layer)
     }
     const d = min(0.034, (now - last) / 1000)
     last = now
     const t = now / 1000
     g.clearRect(0, 0, stage.w, stage.h)
-    const skating = tracks(g, d)
+    const skating = ride.frame(g, d)
     bits = bits.filter(p => p.l > 0)
     for (const p of bits) {
       p.l -= d * 1.12
@@ -87,6 +93,10 @@ export function effects({ page, stage }: Desk, tracks: (ctx: Ink, dt: number) =>
     else reset()
   }
   function start() {
+    if (g === null) {
+      ride.reset()
+      return
+    }
     if (!frame && !document.hidden && !reduce.matches)
       frame = requestAnimationFrame(draw)
   }
@@ -96,10 +106,11 @@ export function effects({ page, stage }: Desk, tracks: (ctx: Ink, dt: number) =>
     bits = []
     layer.remove()
     layer.width = 0
-    g = undefined
+    if (g)
+      g = undefined
   }
   function pop(x: number, y: number, n: number) {
-    if (reduce.matches || document.hidden)
+    if (g === null || reduce.matches || document.hidden)
       return
     for (let i = 0; i < n; i++) {
       const a = i * 2.4

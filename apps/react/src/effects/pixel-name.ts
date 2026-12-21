@@ -31,7 +31,20 @@ function path(rows: number[]) {
 
 export const forms = digits.map(path)
 export function pixelName(name: string) {
-  return Array.from(name, char => char === ' '
-    ? null
-    : path(glyphs[char] ?? []))
+  const paths = []
+  let x = 0
+  for (const char of name) {
+    if (char === ' ') {
+      x += 3
+      continue
+    }
+    if (!glyphs[char])
+      return null
+    paths.push({
+      x,
+      d: path(glyphs[char]),
+    })
+    x += 6
+  }
+  return { paths, width: x - 1 }
 }
