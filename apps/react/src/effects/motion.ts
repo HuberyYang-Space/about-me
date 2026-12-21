@@ -7,6 +7,8 @@ export function bindMotion(host: HTMLElement, bg: Matrix, reduce: MediaQueryList
   const { signal } = controller
   const find = (selector: string) => host.querySelector<HTMLElement>(selector)!
   const panel = find('.panel')
+  const glint = find('.glint')
+  const status = find('.status')
   const face = find('.portrait')
   const sweep = find('.sweep')
   const letters = Array.from(host.querySelectorAll('h1 path'), el => ({
@@ -65,7 +67,7 @@ export function bindMotion(host: HTMLElement, bg: Matrix, reduce: MediaQueryList
     cancelAnimationFrame(scanFrame)
     feedback.splice(0).forEach(a => a.cancel())
     panel.classList.remove('reading')
-    panel.style.removeProperty('--progress')
+    status.style.removeProperty('--progress')
     sweep.style.opacity = '0'
     scramble(-1)
   }
@@ -86,7 +88,7 @@ export function bindMotion(host: HTMLElement, bg: Matrix, reduce: MediaQueryList
       const p = clamp(elapsed / 1030)
       sweep.style.opacity = String(Math.min(1, p * 8, (1 - p) * 8))
       sweep.style.setProperty('--scan', `${-54 + 108 * p}%`)
-      panel.style.setProperty('--progress', String(p))
+      status.style.setProperty('--progress', String(p))
       scramble(elapsed - crossing)
       if (p < 1)
         scanFrame = requestAnimationFrame(scan)
@@ -116,8 +118,8 @@ export function bindMotion(host: HTMLElement, bg: Matrix, reduce: MediaQueryList
       const x = clamp((e.clientX - box.left) / box.width)
       const y = clamp((e.clientY - box.top) / box.height)
       panel.classList.add('tracking')
-      panel.style.setProperty('--u', `${x * 100}%`)
-      panel.style.setProperty('--v', `${y * 100}%`)
+      glint.style.setProperty('--u', `${x * 100}%`)
+      glint.style.setProperty('--v', `${y * 100}%`)
       panel.style.setProperty('--rx', `${(0.5 - y) * 11}deg`)
       panel.style.setProperty('--ry', `${(x - 0.5) * 11}deg`)
     })
@@ -235,7 +237,7 @@ export function bindMotion(host: HTMLElement, bg: Matrix, reduce: MediaQueryList
       ], 1030 + i * 28, 305, 'cubic-bezier(.2,.75,.26,1.13)')
     })
     rise(find('.command'), 1270, 5, 340)
-    rise(find('.status'), 1190, 12, 395)
+    rise(status, 1190, 12, 395)
     rise(find('nav'), 615, -8, 450)
     rise(find('.legal'), 1120, 5, 430)
     const update = (now: number) => {

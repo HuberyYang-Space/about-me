@@ -3,7 +3,20 @@ export function clamp(x: number, min = 0, max = 1) {
   return Math.max(min, Math.min(max, x))
 }
 type Point = [number, number, number, number, string]
-interface Drop { x: number, size: number, fall: number, rate: number, len: number, f: number, front: number, code: string[] }
+interface Drop {
+  x: number
+  font: string
+  spacing: number
+  rows: number
+  color: number
+  fade: number[]
+  fall: number
+  rate: number
+  len: number
+  f: number
+  front: number
+  code: string[]
+}
 
 export function createMatrix(canvas: HTMLCanvasElement, reduce: MediaQueryList) {
   const c = canvas.getContext('2d', { alpha: false })!
@@ -98,15 +111,20 @@ export function createMatrix(canvas: HTMLCanvasElement, reduce: MediaQueryList) 
   let requestId = 0
   const cache = new WeakMap<SVGSVGElement, Point[]>()
   const rnd = Math.random
-  function lightSpot(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: number, opacity: number, stretch = 1) {
-    ctx.save()
-    ctx.translate(x, y)
-    ctx.scale(1, stretch)
+  function glow(ctx: CanvasRenderingContext2D, r: number, color: number, opacity: number) {
     const grd = ctx.createRadialGradient(0, 0, 0, 0, 0, r)
     grd.addColorStop(0, rgba(color, opacity))
     grd.addColorStop(0.32, rgba(color, opacity * 0.38))
     grd.addColorStop(1, rgba(color, 0))
-    ctx.fillStyle = grd
+    return grd
+  }
+  function lightSpot(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: number | CanvasGradient, opacity = 1, stretch = 1) {
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.scale(1, stretch)
+    ctx.fillStyle = typeof color === 'number'
+      ? glow(ctx, r, color, opacity)
+      : color
     ctx.fillRect(-r, -r, r * 2, r * 2)
     ctx.restore()
   }
@@ -155,10 +173,12 @@ export function createMatrix(canvas: HTMLCanvasElement, reduce: MediaQueryList) 
     src.style.color = 'white'
     const im = new Image()
     im.onload = () => {
+      if (signal.aborted || request !== requestId || reduce.matches)
+        return
       const sampled = document.createElement('canvas')
       sampled.width = sampled.height = 120
       const ctx = sampled.getContext('2d')
-      if (!ctx || signal.aborted || request !== requestId)
+      if (!ctx)
         return
       ctx.drawImage(im, 0, 0)
       const pixels = ctx.getImageData(0, 0, 120, 120).data
@@ -242,22 +262,41 @@ export function createMatrix(canvas: HTMLCanvasElement, reduce: MediaQueryList) 
     }
     c.restore()
   }
+  let topLight: CanvasGradient
+  let bottomLight: CanvasGradient
+  let vignette: CanvasGradient
+  let foot: CanvasGradient
+  const pixelRatio = () => Math.min(devicePixelRatio || 1, 1.65)
+  function fit(el: HTMLCanvasElement) {
+    el.width = Math.round(w * dpr)
+    el.height = Math.round(h * dpr)
+  }
   function resize() {
     const width = canvas.clientWidth
     const height = canvas.clientHeight
     if (!width || !height)
       return
-    if (width === w && height === h)
+    const scale = pixelRatio()
+    const sameSize = width === w && height === h
+    if (sameSize && dpr === scale)
       return
     w = width
     h = height
-    dpr = Math.min(devicePixelRatio || 1, 1.65)
-    ;[canvas, layer, back].forEach((el) => {
-      el.width = Math.round(w * dpr)
-      el.height = Math.round(h * dpr)
-      el.getContext('2d')!.setTransform(dpr, 0, 0, dpr, 0, 0)
-    })
+    dpr = scale
+    fit(canvas)
+    c.setTransform(dpr, 0, 0, dpr, 0, 0)
+    topLight = glow(c, w * 0.68, 0, 0.052)
+    bottomLight = glow(c, w * 0.47, 1, 0.061)
+    vignette = c.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.33, w / 2, h / 2, Math.hypot(w, h) * 0.52)
+    vignette.addColorStop(0, '#00000000')
+    vignette.addColorStop(1, '#01040195')
+    foot = c.createLinearGradient(0, h - 75, 0, h)
+    foot.addColorStop(0, '#00000000')
+    foot.addColorStop(1, '#00040be5')
 
+    lastTexture = -1
+    if (sameSize)
+      return
     drops = []
     for (let i = 0; i < 2; i++) {
       const compact = i && w < 535
@@ -271,7 +310,13 @@ export function createMatrix(canvas: HTMLCanvasElement, reduce: MediaQueryList) 
         const edge = compact && (x < 16 || x > w - 16)
         drops.push({
           x,
-          size,
+          font: `${(i ? '600 ' : '400 ') + size}px Menlo,monospace`,
+          spacing: size * 1.2,
+          rows: Math.ceil(h / (size * 1.2)),
+          color: Math.floor(x / 19) % 5 === 1
+            ? 1
+            : 0,
+          fade: [],
           fall: edge
             ? (x < 16
                 ? 0.44
@@ -289,48 +334,60 @@ export function createMatrix(canvas: HTMLCanvasElement, reduce: MediaQueryList) 
         })
       }
     }
-    lastTexture = -1
-    invalidate()
   }
   let flow = 0
   let surge = false
   // 每批画连续几列，整张纹理画好再交换，避免分帧时屏幕出现接缝。
   let column = 0
+  let behind = false
   let sample = 0
   function rain(active: boolean) {
+    // 等新纹理完成再交换，跨屏重建时保留上一帧。
+    if (back.width !== canvas.width || back.height !== canvas.height)
+      fit(back)
     const g = back.getContext('2d')!
     if (!column || lastTexture < 0) {
       column = 0
+      behind = false
       lastTexture = t
       sample = flow
-      g.clearRect(0, 0, w, h)
+      // 页面变焦时位图尺寸可能没变，仍需按新的像素比绘制。
+      g.resetTransform()
+      g.clearRect(0, 0, back.width, back.height)
+      g.setTransform(dpr, 0, 0, dpr, 0, 0)
     }
     g.textAlign = 'center'
     g.textBaseline = 'middle'
-    const batches = reduce.matches
+    const still = reduce.matches
+    const batches = still
       ? 1
       : active
         ? surge ? 4 : 6
         : 3
     const end = Math.min(column + Math.ceil(drops.length / batches), drops.length)
     // 限制慢设备每帧的纹理工作量，留出交互、合成和布局时间。
-    const deadline = performance.now() + 4
+    const deadline = performance.now() + (active || still
+      ? 4
+      : 4.5)
     for (let start = column; column < end; column++) {
-      if (column > start && performance.now() >= deadline)
+      if (column > start && performance.now() >= deadline) {
+        behind = true
         break
-      const { x, size, fall, rate, len, f, front, code } = drops[column]
-      const spacing = size * 1.2
+      }
+      const { x, font, spacing, rows, color, fade, fall, rate, len, f, front, code } = drops[column]
       const span = len * spacing
       const head = (fall + sample * rate) % (h + span)
       const k = Math.floor(head / spacing)
-      const color = Math.floor(x / 19) % 5 === 1
-        ? 1
-        : 0
-      g.font = `${(front ? '600 ' : '400 ') + size}px Menlo,monospace`
+      const ink = color ? '#39ec9b' : '#64ffa1'
+      g.font = font
       g.globalAlpha = 1
       if (front && f > 0.5)
         lightSpot(g, x, k * spacing, 16, color, 0.27 * f, 1.9)
-      const rows = Math.ceil(h / spacing)
+      g.fillStyle = ink
+      const scale = f * (front ? 1.24 : 0.68) * (surge ? 1.24 : 1)
+      const faint = w < 535
+        ? 0.16
+        : 0.09
       const last = front
         ? 0
         : Math.max(0, k - len + 1)
@@ -341,25 +398,26 @@ export function createMatrix(canvas: HTMLCanvasElement, reduce: MediaQueryList) 
         const dim = dist < 0 || dist >= len
         if (dim && (!front || j % 4 === 0))
           continue
-        const strength = f * (dim
-          ? (w < 535
-              ? 0.16
-              : 0.09)
-          : (1 - dist / len) ** 1.62) * (front ? 1.24 : 0.68) * (surge ? 1.24 : 1)
+        const strength = scale * (dim
+          ? faint
+          : (fade[dist] ??= (1 - dist / len) ** 1.62))
         const index = j % code.length
-        if (!reduce.matches && rnd() < 0.025)
+        if (!still && rnd() < 0.025)
           code[index] = chars[Math.floor(rnd() * chars.length)]
         const headPixel = dist === 0 && front
-        g.fillStyle = headPixel
-          ? '#dffff6'
-          : color ? '#39ec9b' : '#64ffa1'
+        if (headPixel)
+          g.fillStyle = '#dffff6'
         g.globalAlpha = clamp(strength + (headPixel ? 0.1 : 0))
         g.fillText(code[index], x, j * spacing)
+        if (headPixel)
+          g.fillStyle = ink
       }
     }
     if (column === drops.length) {
       column = 0
       ;[layer, back] = [back, layer]
+      if (still)
+        back.width = 0
     }
   }
   const mask = [
@@ -424,18 +482,23 @@ export function createMatrix(canvas: HTMLCanvasElement, reduce: MediaQueryList) 
     c.font = `bold ${step * 1.55}px monospace`
     c.textAlign = 'center'
     c.textBaseline = 'middle'
+    const scan = (t * 17) % 64
     for (const [x, y, r, seed] of dots) {
-      const prog = 1 - (1 - clamp(p * 1.65 - r * 0.65)) ** 3
+      const prog = p === 1
+        ? 1
+        : 1 - (1 - clamp(p * 1.65 - r * 0.65)) ** 3
       if (!prog)
         continue
       const offset = (1 - prog) * (seed + 180)
-      const band = Math.abs(y + 24 - (t * 17) % 64)
+      const band = Math.abs(y + 24 - scan)
       const brightness = band < 1.5
         ? 1
         : 0.35 + 0.65 * r
-      c.fillStyle = rgba(r > 0.52
-        ? 0
-        : 1, brightness * prog)
+      c.fillStyle = r > 0.52
+        ? '#64ffa1'
+        : '#39ec9b'
+      // 与原 rgba() 解析后的 8 位透明度一致，避免逐点构造、解析颜色字符串。
+      c.globalAlpha = Math.round(brightness * prog * 255) / 255
       c.fillText(chars[(Math.floor(seed) + Math.floor(t * (1 + r * 8))) % 52], x * step, y * step * 1.5 - offset)
     }
     c.restore()
@@ -505,8 +568,13 @@ export function createMatrix(canvas: HTMLCanvasElement, reduce: MediaQueryList) 
     }
     c.restore()
   }
+  let dirty = true
   function render(now: number) {
     frame = 0
+    if (dirty || pixelRatio() !== dpr) {
+      dirty = false
+      resize()
+    }
     const ms = reduce.matches
       ? 9999
       : now - launched
@@ -516,6 +584,9 @@ export function createMatrix(canvas: HTMLCanvasElement, reduce: MediaQueryList) 
     const dt = Math.min(0.075, (now - then) / 1000 || 0.016)
     const active = ms < 1850 || now - lastActive < 1250 || ripples.length || flash + 1.8 > t
     if (lastTexture >= 0 && !stopped && dt < (active ? 0.013 : 0.032)) {
+      // 静置时用两次合成之间的空帧续画，避免慢设备一张雨层等待几百毫秒。
+      if (column && behind && !active)
+        rain(false)
       frame = requestAnimationFrame(render)
       return
     }
@@ -533,8 +604,8 @@ export function createMatrix(canvas: HTMLCanvasElement, reduce: MediaQueryList) 
       : 0
     c.fillStyle = '#010504'
     c.fillRect(0, 0, w, h)
-    lightSpot(c, w * 0.5, h * 0.22, w * 0.68, 0, 0.052, 1.1)
-    lightSpot(c, w * 0.72, h * 0.78, w * 0.47, 1, 0.061, 1.1)
+    lightSpot(c, w * 0.5, h * 0.22, w * 0.68, topLight, 1, 1.1)
+    lightSpot(c, w * 0.72, h * 0.78, w * 0.47, bottomLight, 1, 1.1)
     if (column || lastTexture < 0 || t - lastTexture > (surge ? 0.055 : 0.088))
       rain(Boolean(active))
     const reveal = clamp((ms - 130) / 1080)
@@ -598,14 +669,8 @@ export function createMatrix(canvas: HTMLCanvasElement, reduce: MediaQueryList) 
         c.restore()
       }
     }
-    const vignette = c.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.33, w / 2, h / 2, Math.hypot(w, h) * 0.52)
-    vignette.addColorStop(0, '#00000000')
-    vignette.addColorStop(1, '#01040195')
     c.fillStyle = vignette
     c.fillRect(0, 0, w, h)
-    const foot = c.createLinearGradient(0, h - 75, 0, h)
-    foot.addColorStop(0, '#00000000')
-    foot.addColorStop(1, '#00040be5')
     c.fillStyle = foot
     c.fillRect(0, h - 75, w, 75)
     if (!dreaming)
@@ -614,16 +679,31 @@ export function createMatrix(canvas: HTMLCanvasElement, reduce: MediaQueryList) 
       frame = requestAnimationFrame(render)
   }
   function invalidate() {
-    if (!frame && !document.hidden && w && !signal.aborted)
+    if (!frame && !document.hidden && !signal.aborted)
       frame = requestAnimationFrame(render)
   }
-  const observer = new ResizeObserver(resize)
+  // 跨屏时 CSS 尺寸可能不变，每次切换后重新监听当前分辨率。
+  function watchResolution() {
+    matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => {
+      watchResolution()
+      invalidate()
+    }, { once: true, signal })
+  }
+  watchResolution()
+  const observer = new ResizeObserver(() => {
+    dirty = true
+    invalidate()
+  })
   observer.observe(canvas)
-  const first = requestAnimationFrame(resize)
+  invalidate()
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       cancelAnimationFrame(frame)
       frame = 0
+      // 高分屏单张纹理可达数十 MiB，后台只保留当前可见的雨层。
+      back.width = 0
+      column = 0
+      lastTexture = -1
     }
     else {
       invalidate()
@@ -672,7 +752,6 @@ export function createMatrix(canvas: HTMLCanvasElement, reduce: MediaQueryList) 
   return {
     dispose() {
       events.abort()
-      cancelAnimationFrame(first)
       observer.disconnect()
       cancelAnimationFrame(frame)
       requestId++

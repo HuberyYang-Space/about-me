@@ -1,3 +1,13 @@
+@property --rx {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@property --ry {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
 .signal {
   --a: #64ffa1;
   --b: #39ec9b;
@@ -6,8 +16,6 @@
   --lit: color-mix(in srgb, var(--a) 16%, white);
   --u: 50%;
   --v: 0%;
-  --rx: 0deg;
-  --ry: 0deg;
   --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
   --a12: color-mix(in srgb, var(--a) 12%, transparent);
   --a24: color-mix(in srgb, var(--a) 24%, transparent);

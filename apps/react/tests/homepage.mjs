@@ -15,15 +15,24 @@ async function navigation(page, url) {
   assert.equal(await page.locator('.card').evaluate(el => getComputedStyle(el).transform), 'none')
 }
 
-async function background(page, url) {
+async function observeRain(page) {
   await page.addInitScript(() => {
     const prototype = CanvasRenderingContext2D.prototype
     const fill = prototype.drawImage
     let count = 0
     window.draws = []
-    prototype.drawImage = function (...args) {
-      count++
-      fill.apply(this, args)
+    window.scales = []
+    window.composites = 0
+    prototype.drawImage = function (image, ...args) {
+      if (this.canvas.isConnected && image instanceof HTMLCanvasElement) {
+        count++
+        window.composites++
+        if (window.rain !== image) {
+          window.rain = image
+          window.scales.push(image.getContext('2d').getTransform().a)
+        }
+      }
+      return fill.call(this, image, ...args)
     }
     function sample() {
       if (count)
@@ -33,6 +42,10 @@ async function background(page, url) {
     }
     requestAnimationFrame(sample)
   })
+}
+
+async function background(page, url) {
+  await observeRain(page)
   await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', {
     value: {
       async writeText() {},
@@ -41,14 +54,15 @@ async function background(page, url) {
   await page.goto(url)
   const canvas = page.locator('canvas')
   const node = await canvas.elementHandle({ timeout: 3000 })
+  // 轨道和光晕始终在动，主画布有变化不能证明雨层仍在更新。
   async function checkPlayback(stage) {
-    const before = await node.evaluate(el => ({
-      pixels: el.toDataURL(),
-      frames: window.draws.length,
+    const before = await page.evaluate(() => ({
+      swaps: window.scales.length,
+      pixels: window.rain?.toDataURL(),
     }))
-    await page.waitForFunction(({ canvas, before }) => window.draws.length >= before.frames + 2
-      && canvas.isConnected && canvas.toDataURL() !== before.pixels, { canvas: node, before }, { timeout: 1500 })
-    assert(await node.evaluate((el, pixels) => el.isConnected && el.toDataURL() !== pixels, before.pixels), `${stage}背景应持续更新`)
+    await page.waitForFunction(n => window.scales.length >= n + 2, before.swaps, { timeout: 3000 })
+    const rain = await page.evaluate(() => window.rain.toDataURL())
+    assert.notEqual(rain, before.pixels, `${stage}雨层应持续更新`)
   }
   assert.equal(await page.locator('canvas.ether').count(), 1)
   await checkPlayback('初始')
@@ -59,6 +73,33 @@ async function background(page, url) {
   assert(await notice.isVisible())
   await page.locator('.footer').scrollIntoViewIfNeeded()
   await checkPlayback('滚动后')
+  const input = page.locator('.command input')
+  await input.fill('rain')
+  await input.press('Enter')
+  await checkPlayback('加速后')
+  await page.locator('.min').click()
+  await checkPlayback('最小化后')
+  await page.keyboard.press('Escape')
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  const paused = await page.evaluate(() => window.composites)
+  await page.evaluate(() => new Promise((resolve) => {
+    let frames = 0
+    function tick() {
+      if (++frames < 20)
+        requestAnimationFrame(tick)
+      else resolve()
+    }
+    requestAnimationFrame(tick)
+  }))
+  assert.equal(await page.evaluate(() => window.composites), paused)
+  await page.evaluate(() => {
+    delete document.hidden
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await checkPlayback('恢复后')
   assert(await node.evaluate(el => el === document.querySelector('canvas') && el.isConnected))
   const [initial, ...updates] = await page.evaluate(() => window.draws)
   assert(initial === 1 && updates.length > 0 && updates.every(n => n === 1), '背景每帧只合成一次字符图层')
@@ -173,6 +214,37 @@ testHomepage('react', async (run) => {
     await page.locator('h1').waitFor({ timeout: 2000 })
     assert.equal(await page.locator('.bottom a:visible').count(), 11)
     assert.deepEqual(errors, [])
+  })
+  await run('跨屏和缩放时同步主画布与两张雨层的像素比', async (page, url) => {
+    const session = await page.context().newCDPSession(page)
+    await observeRain(page)
+    await page.goto(url)
+    for (const [width, height, deviceScaleFactor] of [
+      [800, 600, 1],
+      [800, 600, 2],
+      [800, 600, 1],
+      // 变焦前后物理宽高相同，仍需更新两张纹理的绘制变换。
+      [640, 480, 1.25],
+      [800, 600, 1],
+    ]) {
+      await session.send('Emulation.setDeviceMetricsOverride', {
+        width,
+        height,
+        deviceScaleFactor,
+        mobile: false,
+      })
+      const scale = Math.min(1.65, deviceScaleFactor)
+      await page.waitForFunction(({ width, height, scale }) => {
+        const canvas = document.querySelector('canvas.ether')
+        return canvas?.clientWidth === width && canvas.width === width * scale && canvas.height === height * scale
+      }, { width, height, scale }, { timeout: 2000 })
+      const swaps = await page.evaluate(() => window.scales.length)
+      await page.waitForFunction(n => window.scales.length >= n + 3, swaps, { timeout: 3000 })
+      const actual = await page.evaluate(() => window.scales.slice(-2))
+      assert(actual.every(value => Math.abs(value - scale) < 0.001), `雨层缩放应为 ${scale}，实际为 ${actual}`)
+    }
+  }, {
+    viewport: { width: 800, height: 600 },
   })
   await run('原生链接和减少动态效果', navigation, { reducedMotion: 'reduce' })
   await run('前景更新后保留全屏字符背景', background, {
