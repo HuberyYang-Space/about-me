@@ -52,6 +52,28 @@ class IsolationTest(unittest.TestCase):
                 asset.write_bytes(b'content')
                 verify(site, 'html')
 
+    def test_manifest_icons(self):
+        site = self.root / 'apps/html/dist'
+        folder = site / 'assets/pwa-html-123456789abc'
+        folder.mkdir()
+        (site / 'index.html').write_text(
+            '<html data-site="html"><link rel="manifest" href="/assets/pwa-html-123456789abc/manifest.webmanifest"></html>'
+        )
+        manifest = folder / 'manifest.webmanifest'
+        manifest.write_text('{"icons":[{"src":"icon-192.png"},{"src":"maskable-512.png"}]}')
+        (folder / 'icon-192.png').write_bytes(b'icon')
+        icon = folder / 'maskable-512.png'
+        for state in ('missing', 'empty'):
+            if state == 'empty':
+                icon.touch()
+            with self.subTest(state=state), self.assertRaisesRegex(ValueError, 'maskable-512.png'):
+                verify(site, 'html')
+        icon.write_bytes(b'maskable')
+        verify(site, 'html')
+        manifest.write_text('{"icons":[{"src":"../file.css"}]}')
+        with self.assertRaises(ValueError):
+            verify(site, 'html')
+
     def test_nested_assets(self):
         site = self.root / 'apps/html/dist'
         chunks = site / 'assets/chunks'

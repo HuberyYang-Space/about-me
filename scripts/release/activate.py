@@ -1,5 +1,6 @@
 """在站点自己的 A/B 目录切换静态产物，失败时恢复原版本。"""
 import fcntl
+import json
 import os
 import re
 import shutil
@@ -38,6 +39,13 @@ def verify(site, app):
         raise ValueError(f"{app} 首页未引用静态资源")
     for src in [*assets.rglob("*.css"), *assets.rglob("*.js")]:
         refs.update(references(src.read_text(), src.parent))
+    # 桌面图标只在清单中引用，按清单所在目录核对实际上传的文件。
+    for manifest in [p for p in refs if p.suffix == ".webmanifest" and p.is_file()]:
+        for icon in json.loads(manifest.read_text())["icons"]:
+            name = icon["src"]
+            if not re.fullmatch(r"[\w-]+\.png", name):
+                raise ValueError(f"{app} 安装图标路径异常 {name}")
+            refs.add(manifest.parent / name)
     for path in refs:
         if not path.is_file() or not path.stat().st_size:
             raise ValueError(f"{app} 静态资源缺失或为空 {path.relative_to(assets)}")

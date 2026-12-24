@@ -2,6 +2,7 @@ import type { Plugin } from 'vite'
 import { basename, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { profile, userInfo } from '../../packages/profile/src/index.ts'
+import { homepagePwa } from '../pwa/plugin.ts'
 
 export const publicDir = fileURLToPath(new URL('../../packages/assets/public/', import.meta.url))
 
@@ -9,8 +10,8 @@ export function escapeHTML(value: string) {
   return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 }
 
-export function homepage(render?: (html: string) => string): Plugin {
-  return {
+export function homepage(render?: (html: string) => string): Plugin[] {
+  const template: Plugin = {
     name: 'homepage-html',
     transformIndexHtml: {
       order: 'pre',
@@ -30,4 +31,8 @@ export function homepage(render?: (html: string) => string): Plugin {
       },
     },
   }
+  return [
+    template,
+    homepagePwa(),
+  ]
 }

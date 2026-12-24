@@ -114,3 +114,21 @@ test('HTML 首屏含内联脚本，禁止字体和装饰预载，异步脚本合
   assert.throws(() => check([], '<script>1</script>'), /2000 B/)
   assert.throws(() => check([], '<link rel="modulepreload" href="/assets/scene-xyz.js">'), /预载/)
 })
+
+test('安装资源单列，网页文件不能借目录绕过原预算', () => {
+  const entries = [
+    'avatar.webp',
+    'favicon.svg',
+    'index.js',
+    'style.css',
+  ].map(file => ({ file, size: 1 }))
+  const measure = (name, size) => verifyBudget('html', [
+    ...entries,
+    { file: `assets/pwa-html-123456789abc/${name}`, size },
+  ])
+  assert.equal(measure('icon-512.png', 350000), 4)
+  assert.throws(() => measure('icon-512.png', 1024 * 1024 + 1), /安装资源/)
+  assert.throws(() => measure('startup-1170x2532.png', 102401), /启动图/)
+  assert.throws(() => measure('page.js', 3000), /2000 B/)
+  assert.throws(() => measure('photo.png', 30000), /30000 B/)
+})

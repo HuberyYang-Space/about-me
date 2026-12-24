@@ -2,6 +2,14 @@
 
 ## 当前状态
 
+2026-12-24 三站采用各自的金眼猫站标与桌面图标，配置及维护入口见[站标与桌面安装](ARCHITECTURE.md#站标与桌面安装)。本机 Node.js 24.13.0、pnpm 11.22.0、Chrome 159 执行 `pnpm run verify`，83 项 Node 测试、35 项 Python 测试及性能预算通过。按 HTML、React、Vue3 顺序，网页资源为 39,796、94,455、93,729 B。
+
+- 三站共 18 份素材与定稿逐字节一致，120 张启动图尺寸匹配。Chrome 临时独立配置的 `Page.getAppManifest` 与 `Page.getInstallabilityErrors` 均无错误。模拟 390×844、3 倍像素比访问，浏览器可读取 192 像素图标，未请求启动图。实际安装、iOS 冷启动及线上视觉由站点所有者验收。
+- 初次回归 React 头像扫描等待 `.reading h1 path[fill]` 超时。单独复测 10 次有 1 次超时，完整回归复测通过。React 脚本和样式的构建哈希与换标前一致，未改动动画或放宽断言，偶发原因未确定。
+- 独立评审发现部署前未校验只由 Manifest 引用的图标。已补齐检查，漏传、空文件、越界引用三种场景均经失败再通过验证。
+
+## 2026-12-21 结项
+
 2026-12-21 暂时结项。三个站点共同的上线版本为 [`df336a0`](https://github.com/HuberyYang-Space/about-me/commit/df336a0a2f616662e5734a91cd2deb9a06d7e2b3)。[dev CI](https://github.com/HuberyYang-Space/about-me/actions/runs/50798258414) 和 [main 全量部署](https://github.com/HuberyYang-Space/about-me/actions/runs/50798848595) 均通过，站点所有者已确认[三个生产站点](../README.md)的线上效果。
 
 ## 结项后维护

@@ -46,6 +46,7 @@
     "husky": "catalog:",
     "lint-staged": "catalog:",
     "playwright-core": "catalog:",
+    "sharp": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "yaml": "catalog:"

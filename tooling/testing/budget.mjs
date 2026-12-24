@@ -43,7 +43,28 @@ export function checkBudget(app) {
   return verifyBudget(app, entries, html)
 }
 
-export function verifyBudget(app, entries, html = '') {
+export function verifyBudget(app, files, html = '') {
+  // 仅分出指定的安装文件，favicon、脚本和其他图片仍计入网页预算。
+  const prefix = new RegExp(`^assets/pwa-${app}-[a-f0-9]{12}/`)
+  let installation = 0
+  let startup = 0
+  const entries = files.filter(({ file, size }) => {
+    if (!prefix.test(file))
+      return true
+    const name = file.replace(prefix, '')
+    if (/^startup-\d+x\d+\.png$/.test(name)) {
+      assert(size > 0 && size <= 100 * 1024, `启动图 ${file} 超出预算`)
+      startup += size
+      return false
+    }
+    if (/^(?:manifest\.webmanifest|apple-touch-icon\.png|(?:icon|maskable)-(?:192|512)\.png)$/.test(name)) {
+      installation += size
+      return false
+    }
+    return true
+  })
+  assert(installation <= 1024 * 1024, `安装资源 ${installation} B 超出预算`)
+  assert(startup <= 40 * 100 * 1024, `启动图总量 ${startup} B 超出预算`)
   const limits = {
     html: [2000, 50000],
     react: [75000, 120000],

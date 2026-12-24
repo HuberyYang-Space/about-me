@@ -9,7 +9,7 @@
 
 部署任务串行执行，检出执行时的 main。工作流使用 SERVER_HOST、SERVER_USERNAME、SERVER_SSH_KEY 和 SERVER_HOST_FINGERPRINT。站点参数用 `DEPLOY_SITE` 传递，避免 SSH Action 覆盖 `TARGET`。构建产物和[切换脚本](../scripts/release/activate.py)一次上传到主站 incoming 下的本次运行目录，切换脚本退出时清理。
 
-[公共构建插件](../tooling/vite/homepage.ts)按应用目录自动标记站点。全仓验证与服务器切换前使用同一函数检查站点归属、公共许可证和实际引用的静态资源。调整界面或更换资源格式时无需维护发布清单。
+[公共构建插件](../tooling/vite/homepage.ts)按应用目录自动标记站点。全仓验证与服务器切换前使用同一函数检查站点归属、公共许可证和实际引用的静态资源。切换脚本按 Manifest 所在目录检查安装图标。图标应为同目录的 PNG，漏传、空文件或越界引用都会阻止切换。
 
 ## 切换与回滚
 

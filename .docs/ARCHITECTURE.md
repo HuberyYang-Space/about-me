@@ -17,6 +17,14 @@
 - **Vue3** 的[首页](../apps/vue3/src/pages/index.vue)使用 Vapor，[导航](../apps/vue3/src/components/Navigater.vue)使用普通 Vue 组件。两者依赖 [main.ts](../apps/vue3/src/main.ts) 注册的 `vaporInteropPlugin`。修改页面路径时，同时检查 [Vite 文件路由及首页同步加载规则](../apps/vue3/vite.config.ts)和 [router.ts](../apps/vue3/src/router.ts) 引入的自动路由。未匹配的路径回到首页并保留查询参数和锚点。[入口](../apps/vue3/index.html)首绘前读取 `about-theme`，仅接受 `dark` 作为暗色标记。[页面样式](../apps/vue3/src/style/main.css)管理布局、日夜主题和卡片入场，保留 [UnoCSS 配置](../apps/vue3/uno.config.ts)，当前首页不引入生成样式。Vite 构建关闭未使用的 Options API。引入依赖选项式 API 的组件前，先恢复对应编译开关。
 - **Vue3 互动区** 在卡片首帧后异步加载[场景](../apps/vue3/src/playground/scene.ts)和对应 CSS。首页管理主题和卸载，场景只在专用容器内创建本地 SVG、按钮和动效，按卡片留白定位。相机和播放器只做视觉反馈。加载失败时保留卡片和备用主题开关。
 
+## 站标与桌面安装
+
+[品牌资源](../packages/assets/brand/)按 html、react、vue3 分目录保存。浏览器使用金眼猫透明 SVG，Apple Touch Icon 和 192、512 像素普通及可裁切 PNG 使用 Hubery Yang 的 B 版纸感贴纸定稿。更换时从 influence-ops 的 `assets/brand` 复制对应原件，保留桌面贴纸的纸纹。构建无需访问其他仓库。
+
+[公共插件](../tooling/pwa/plugin.ts)按应用根目录选择[站点配置](../tooling/pwa/resources.ts)，开发服务器和生产构建使用同一组资源。每站从自身域名的 `/` 独立启动。安装名依次为 Hubery HTML、Hubery React、Hubery Vue。清单、图标和启动图共用带内容哈希的目录，避免旧资源命中一年缓存。改动品牌素材后重启开发服务或重新构建。
+
+构建期用 Sharp 将透明图标按 72 个逻辑像素居中，配贴纸主色底，生成 20 种设备规格的横竖屏启动图。保留原网页入场效果，不增加加载遮罩或 Service Worker。
+
 ## 构建、验证与发布
 
 - [公共 Vite 插件](../tooling/vite/homepage.ts)处理标题、资源路径和许可证。React 和 Vue3 的 SVG 转换分别使用各自的框架运行时。每端独立输出 `dist`，运行时无需访问其他站点。

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { test } from 'node:test'
 import { chromium } from 'playwright-core'
@@ -435,4 +436,83 @@ testSites('三站导航文字对齐，卡片以首屏为中心，矮屏从 70px 
     assert(nav.y + nav.height <= card.y)
     assert(await page.locator('nav > *').evaluateAll(els => els.every(el => el.getBoundingClientRect().bottom <= 70)))
   }
+})
+
+testSites('各站独立安装资源与横竖屏启动图', {
+  viewport: { width: 390, height: 844 },
+  deviceScaleFactor: 3,
+  isMobile: true,
+}, async (page, url, app) => {
+  const requested = []
+  page.on('request', req => requested.push(req.url()))
+  await page.goto(url)
+  const manifest = page.locator('link[rel="manifest"]')
+  assert.equal(await manifest.count(), 1, '需要独立 Manifest')
+  const href = new URL(await manifest.getAttribute('href'), url)
+  const result = await page.request.get(href.href)
+  assert.equal(result.status(), 200)
+  const data = await result.json()
+  const name = { html: 'Hubery HTML', react: 'Hubery React', vue3: 'Hubery Vue' }[app]
+  assert.equal(data.name, name)
+  assert.equal(data.short_name, name)
+  assert.equal(data.display, 'standalone')
+  assert.deepEqual([data.id, data.scope, data.start_url], ['/', '/', '/'])
+  const theme = await page.locator('meta[name="theme-color"]').getAttribute('content')
+  assert.equal(theme, { html: '#FFAA6D', react: '#69C9FF', vue3: '#57D5AD' }[app])
+  assert.equal(data.theme_color, theme)
+  assert.equal(data.background_color, theme)
+  assert.equal(await page.locator('meta[name="apple-mobile-web-app-title"]').getAttribute('content'), name)
+  const files = new Set()
+  async function checkFile(path, file) {
+    const target = new URL(path, href)
+    assert.equal(target.origin, href.origin)
+    assert(target.pathname.startsWith(`/assets/pwa-${app}-`))
+    const response = await page.request.get(target.href)
+    assert.equal(response.status(), 200)
+    assert.deepEqual(await response.body(), readFileSync(`packages/assets/brand/${app}/${file}`))
+    files.add(file)
+  }
+  await checkFile(await page.locator('link[rel="icon"]').getAttribute('href'), 'favicon.svg')
+  await checkFile(await page.locator('link[rel="apple-touch-icon"]').getAttribute('href'), 'apple-touch-icon.png')
+  assert.equal(data.icons.length, 4)
+  for (const icon of data.icons) {
+    assert(['any', 'maskable'].includes(icon.purpose))
+    assert(['192x192', '512x512'].includes(icon.sizes))
+    const prefix = icon.purpose === 'any'
+      ? 'icon'
+      : 'maskable'
+    await checkFile(icon.src, `${prefix}-${icon.sizes.split('x')[0]}.png`)
+  }
+  assert.equal(files.size, 6)
+  const images = await page.locator('link[rel="apple-touch-startup-image"]').evaluateAll(links => links.map(link => ({
+    href: link.href,
+    media: link.media,
+    matches: matchMedia(link.media).matches,
+  })))
+  assert.equal(new Set(images.map(image => image.href)).size, 40)
+  assert.equal(new Set(images.map(image => image.media)).size, 40)
+  assert.equal(images.filter(image => image.matches).length, 1)
+  assert.equal(images.length, 40)
+  for (const image of images) {
+    assert(image.href.startsWith(new URL('.', href).href))
+    const [width, height, scale] = image.media.match(/\d+/g).map(Number)
+    const size = [width * scale, height * scale]
+    if (image.media.includes('landscape'))
+      size.reverse()
+    const response = await page.request.get(image.href)
+    assert.equal(response.status(), 200)
+    const bytes = await response.body()
+    assert.deepEqual([
+      bytes.readUInt32BE(16),
+      bytes.readUInt32BE(20),
+    ], size)
+    assert(bytes.length <= 100 * 1024)
+  }
+  // Chrome 可能为安装检测读取图标，页面本身不应预载安装文件或下载系统启动图。
+  assert.equal(await page.locator('link[rel~="preload"][href*="/pwa-"]').count(), 0)
+  assert.deepEqual(requested.filter(path => path.includes('/pwa-') && path.includes('/startup-')), [])
+  const browserFiles = await page.evaluate(() => performance.getEntriesByType('resource')
+    .filter(item => item.name.includes('/pwa-') && item.name.endsWith('.png'))
+    .map(item => item.name))
+  assert.deepEqual(browserFiles, [])
 })

@@ -16,6 +16,8 @@ const types = {
   '.woff2': 'font/woff2',
   '.webp': 'image/webp',
   '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.webmanifest': 'application/manifest+json',
 }
 const assets = new Map()
 for (const name of readdirSync('dist', { recursive: true })) {

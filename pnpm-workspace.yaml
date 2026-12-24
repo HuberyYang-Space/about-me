@@ -19,6 +19,7 @@ allowBuilds:
   '@parcel/watcher': false
   '@swc/core': false
   esbuild: false
+  sharp: false
 
 catalog:
   '@antfu/eslint-config': 10.0.0
@@ -33,6 +34,7 @@ catalog:
   husky: 9.1.7
   lint-staged: 17.7.0
   playwright-core: 1.66.0
+  sharp: 0.35.6
   typescript: 6.0.3
   vite: 8.4.4
   yaml: 2.9.0
