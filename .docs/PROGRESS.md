@@ -2,6 +2,10 @@
 
 ## 当前状态
 
+2026-12-25 创始人确认，HTML、Vue3、React 三版主页共同承担 HuberyYang Studio 的个人身份展示，是工作室的品牌资产。自本次确认起，三站所有协作均纳入工作室管理。任务归属与授权按总部现行登记核对，工程实现、测试和发布记录仍由本仓库维护。
+
+已核对总部接续入口和项目登记。用 `codex exec --ephemeral --sandbox read-only --json` 在仓库根目录启动新会话，未调用工具即逐字复述[项目上下文](../AGENTS.md#项目上下文)新增的两条规则。
+
 2026-12-25 三版主页共用的 [Flex 演示](https://flex.huberyyang.site/) 已改用工作室域名。共享资料测试先对旧地址失败，再通过。Node.js 24.13.0、pnpm 11.22.0 下 `pnpm run verify` 通过 83 项 Node 测试、35 项 Python 测试和三端性能预算。
 
 2026-12-24 三站采用各自的金眼猫站标与桌面图标，配置及维护入口见[站标与桌面安装](ARCHITECTURE.md#站标与桌面安装)。本机 Node.js 24.13.0、pnpm 11.22.0、Chrome 159 执行 `pnpm run verify`，83 项 Node 测试、35 项 Python 测试及性能预算通过。按 HTML、React、Vue3 顺序，网页资源为 39,796、94,455、93,729 B。
