@@ -2,6 +2,8 @@
 
 ## 当前状态
 
+2026-12-25 三版主页共用的 [Flex 演示](https://flex.huberyyang.site/) 已改用工作室域名。共享资料测试先对旧地址失败，再通过。Node.js 24.13.0、pnpm 11.22.0 下 `pnpm run verify` 通过 83 项 Node 测试、35 项 Python 测试和三端性能预算。
+
 2026-12-24 三站采用各自的金眼猫站标与桌面图标，配置及维护入口见[站标与桌面安装](ARCHITECTURE.md#站标与桌面安装)。本机 Node.js 24.13.0、pnpm 11.22.0、Chrome 159 执行 `pnpm run verify`，83 项 Node 测试、35 项 Python 测试及性能预算通过。按 HTML、React、Vue3 顺序，网页资源为 39,796、94,455、93,729 B。
 
 - 三站共 18 份素材与定稿逐字节一致，120 张启动图尺寸匹配。Chrome 临时独立配置的 `Page.getAppManifest` 与 `Page.getInstallabilityErrors` 均无错误。模拟 390×844、3 倍像素比访问，浏览器可读取 192 像素图标，未请求启动图。实际安装、iOS 冷启动及线上视觉由站点所有者验收。

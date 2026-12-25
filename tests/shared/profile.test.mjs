@@ -16,7 +16,7 @@ test('七个站点的名称、顺序和公开地址', () => {
     ['前端森林', 'https://forest.huberyyang.site/'],
     ['AI 周刊', 'https://ai.huberyyang.site/'],
     ['书架', 'https://books.huberyyang.site/'],
-    ['Flex 演示', 'https://huberyyang-space.github.io/todo-flex/'],
+    ['Flex 演示', 'https://flex.huberyyang.site/'],
     ['健身管理', 'https://fitness.huberyyang.site/'],
     ['JS 判等', 'https://jsequals.huberyyang.site/'],
   ])
